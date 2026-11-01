@@ -49,6 +49,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             journal.record("cleaned into \(url.absoluteString)")
         }
 
+        // fn held while clicking the link skips the rules, as in Velja.
+        if NSEvent.modifierFlags.contains(.function) {
+            journal.record("fn held: popup forced")
+            popup.ask(url, unknownRule: nil, catalog: catalog)
+            return
+        }
+
         switch rules.decide(url, catalog: catalog) {
         case .open(let target, let rule):
             journal.record("rule line \(rule.line) \(rule.pattern) -> \(target)")

@@ -25,7 +25,9 @@ final class Popup {
     private var selected = 0 {
         didSet { for (index, row) in rows.enumerated() { row.isSelected = index == selected } }
     }
+    private var footer: NSTextField?
     private var keyMonitor: Any?
+    private var flagsMonitor: Any?
     private var clickMonitor: Any?
     private var resignObserver: NSObjectProtocol?
 
@@ -66,14 +68,26 @@ final class Popup {
 
     // MARK: - Choosing
 
-    private func pick(_ index: Int) {
+    /// ⇧ opens a private window, ⌥ leaves the link's app in the foreground.
+    private func pick(_ index: Int, modifiers: NSEvent.ModifierFlags) {
         guard let request, request.choices.targets.indices.contains(index) else { return }
         let target = request.choices.targets[index]
+        let options = Launcher.Options(
+            privateWindow: modifiers.contains(.shift), inBackground: modifiers.contains(.option))
         close()
-        journal.record("picked \(target) for \(request.urls.count) link(s)")
+        journal.record("picked \(target) for \(request.urls.count) link(s)"
+            + (options.privateWindow ? ", private" : "") + (options.inBackground ? ", background" : ""))
         for url in request.urls {
-            launcher.open(url, in: target)
+            launcher.open(url, in: target, options: options)
         }
+    }
+
+    private func copy() {
+        guard let request else { return }
+        close()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(request.urls.map(\.absoluteString).joined(separator: "\n"), forType: .string)
+        journal.record("copied: \(request.urls.map(\.absoluteString).joined(separator: " "))")
     }
 
     private func cancel(_ reason: String) {
@@ -82,19 +96,42 @@ final class Popup {
         journal.record("cancelled (\(reason)): \(request.urls.map(\.absoluteString).joined(separator: " "))")
     }
 
+    // Physical keys 1 to 9, top row then keypad: they stay put whatever the
+    // layout, and ⇧ + digit works on AZERTY where the digits need ⇧.
+    private static let digitKeyCodes: [UInt16: Int] = [
+        18: 0, 19: 1, 20: 2, 21: 3, 23: 4, 22: 5, 26: 6, 28: 7, 25: 8,
+        83: 0, 84: 1, 85: 2, 86: 3, 87: 4, 88: 5, 89: 6, 91: 7, 92: 8,
+    ]
+
     private func handleKey(_ event: NSEvent) -> Bool {
         guard let count = request?.choices.targets.count else { return false }
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if modifiers.contains(.command) {
+            guard event.charactersIgnoringModifiers?.lowercased() == "c" else { return false }
+            copy()
+            return true
+        }
         switch event.keyCode {
         case 53: cancel("escape")
-        case 36, 76: pick(selected)
+        case 36, 76: pick(selected, modifiers: modifiers)
         case 125: selected = (selected + 1) % count
         case 126: selected = (selected - 1 + count) % count
-        case 48: selected = (selected + (event.modifierFlags.contains(.shift) ? count - 1 : 1)) % count
+        case 48: selected = (selected + (modifiers.contains(.shift) ? count - 1 : 1)) % count
         default:
-            guard let digit = Int(event.charactersIgnoringModifiers ?? ""), digit >= 1 else { return false }
-            pick(digit - 1)
+            guard let index = Self.digitKeyCodes[event.keyCode] else { return false }
+            pick(index, modifiers: modifiers)
         }
         return true
+    }
+
+    private func updateFooter(_ modifiers: NSEvent.ModifierFlags) {
+        footer?.stringValue = if modifiers.contains(.shift) {
+            "⇧  Fenêtre de navigation privée"
+        } else if modifiers.contains(.option) {
+            "⌥  En arrière-plan : l'app d'origine reste devant"
+        } else {
+            "↩ ouvrir    ⇧ privé    ⌥ arrière-plan    ⌘C copier    esc"
+        }
     }
 
     // MARK: - Panel
@@ -135,6 +172,11 @@ final class Popup {
             let handled = MainActor.assumeIsolated { self?.handleKey(event) ?? false }
             return handled ? nil : event
         }
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            let modifiers = event.modifierFlags
+            MainActor.assumeIsolated { self?.updateFooter(modifiers) }
+            return event
+        }
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.cancel("click outside") }
         }
@@ -153,9 +195,12 @@ final class Popup {
         showing?.cancel()
         showing = nil
         keyMonitor.map(NSEvent.removeMonitor)
+        flagsMonitor.map(NSEvent.removeMonitor)
         clickMonitor.map(NSEvent.removeMonitor)
         resignObserver.map(NotificationCenter.default.removeObserver)
         keyMonitor = nil
+        flagsMonitor = nil
+        footer = nil
         clickMonitor = nil
         resignObserver = nil
         panel?.orderOut(nil)
@@ -168,7 +213,7 @@ final class Popup {
         rows = request.choices.targets.enumerated().map { index, target in
             let row = PickerRow(target: target, index: index, home: home)
             row.onHover = { [weak self] in self?.selected = index }
-            row.onPick = { [weak self] in self?.pick(index) }
+            row.onPick = { [weak self] in self?.pick(index, modifiers: NSEvent.modifierFlags) }
             return row
         }
         selected = rows.indices.contains(selected) && panel != nil ? selected : request.choices.preselected
@@ -184,24 +229,31 @@ final class Popup {
                 title: "macOS bloque la lecture des profils \(browser.name)",
                 detail: "Autoriser dans Réglages Système › Confidentialité et sécurité › Accès complet au disque."))
         }
+        let beforeRows = views.last!
         let separator = NSBox()
         separator.boxType = .separator
-        views.append(separator)
-        views += rows
+        let footerSeparator = NSBox()
+        footerSeparator.boxType = .separator
+        let footer = NSTextField(labelWithString: "")
+        footer.font = .systemFont(ofSize: 11)
+        footer.textColor = .secondaryLabelColor
+        self.footer = footer
+        updateFooter(NSEvent.modifierFlags)
+        views += [separator] + rows as [NSView] + [footerSeparator, padded(footer)]
 
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 2
         stack.edgeInsets = NSEdgeInsets(top: 10, left: 8, bottom: 8, right: 8)
+        stack.setCustomSpacing(8, after: beforeRows)
         stack.setCustomSpacing(6, after: separator)
+        stack.setCustomSpacing(6, after: rows.last ?? separator)
+        stack.setCustomSpacing(6, after: footerSeparator)
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
         for view in views {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -16).isActive = true
-        }
-        if let lastBeforeSeparator = views.dropLast(rows.count + 1).last {
-            stack.setCustomSpacing(8, after: lastBeforeSeparator)
         }
 
         let background = NSVisualEffectView()

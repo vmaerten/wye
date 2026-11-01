@@ -24,8 +24,12 @@ struct Launcher {
         case .browser(let plainBrowser):
             browser = plainBrowser
         }
-        if options.privateWindow, let argument = browser.privateArgument {
-            arguments.append(argument)
+        if options.privateWindow {
+            if let argument = browser.privateArgument {
+                arguments.append(argument)
+            } else {
+                journal.record("\(browser.name) cannot be asked for a private window, opening a normal one")
+            }
         }
         guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID) else {
             journal.record("error: \(browser.name) is not installed, falling back")
