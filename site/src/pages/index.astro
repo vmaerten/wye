@@ -13,9 +13,8 @@ const install = "brew install --cask vmaerten/tap/browser-picker";
 const rulesPath = "~/.config/browser-picker/rules.conf";
 
 const targets: Target[] = [
-  { name: "Valentin", detail: "perso@gmail.com · Chrome", color: "#1a73e8" },
-  { name: "Ondorse", detail: "pro@ondorse.co · Chrome", color: "#188038" },
-  { name: "Perso", detail: "Brave", color: "#e8710a" },
+  { name: "Perso", detail: "me@gmail.com · Chrome", color: "#1a73e8" },
+  { name: "Pro", detail: "me@company.com · Chrome", color: "#188038" },
   { name: "Safari", detail: "Navigateur", kind: "browser" },
   { name: "Firefox", detail: "Navigateur", kind: "browser" },
 ];
@@ -86,7 +85,7 @@ const features = [
           url="https://docs.google.com/document/d/1xQ4/edit"
           targets={targets}
           selected={1}
-          label="The Wye popup asking where to open a docs.google.com link, with the Ondorse profile preselected"
+          label="The Wye popup asking where to open a docs.google.com link, with the Pro profile preselected"
         />
       </div>
     </section>
@@ -136,30 +135,32 @@ const features = [
 @unwrap-redirects
 
 <span class="comment"># glob                  target</span>
-github.com/ondorse/*    Ondorse
-*.ondorse.co/*          Ondorse
-linear.app/*            Ondorse
-youtube.com/*           Valentin
+github.com/acme/*       Pro
+*.atlassian.net/*       Pro
+linear.app/*            Pro
+figma.com/*             Pro
+youtube.com/*           Perso
 *.apple.com/*           Safari</pre>
       </div>
       <div class="stack-20" aria-label="The rules file as the Wye window shows it" role="group">
         <Group title="Tester une URL">
           <UrlTester
-            value="https://github.com/ondorse/app?utm_source=slack"
-            rewritten="https://github.com/ondorse/app"
+            value="https://github.com/acme/app?utm_source=slack"
+            rewritten="https://github.com/acme/app"
             line={6}
-            rule="github.com/ondorse/*"
-            target="Chrome · Ondorse"
+            rule="github.com/acme/*"
+            target="Chrome · Pro"
           />
         </Group>
         <Group title="Règles">
           <RuleRow line={2} setting="@strip-trackers" />
           <RuleRow line={3} setting="@unwrap-redirects" />
-          <RuleRow line={6} glob="github.com/ondorse/*" target="Ondorse" match />
-          <RuleRow line={7} glob="*.ondorse.co/*" target="Ondorse" />
-          <RuleRow line={8} glob="linear.app/*" target="Ondorse" />
-          <RuleRow line={9} glob="youtube.com/*" target="Valentin" />
-          <RuleRow line={10} glob="*.apple.com/*" target="Safari" />
+          <RuleRow line={6} glob="github.com/acme/*" target="Pro" match />
+          <RuleRow line={7} glob="*.atlassian.net/*" target="Pro" />
+          <RuleRow line={8} glob="linear.app/*" target="Pro" />
+          <RuleRow line={9} glob="figma.com/*" target="Pro" />
+          <RuleRow line={10} glob="youtube.com/*" target="Perso" />
+          <RuleRow line={11} glob="*.apple.com/*" target="Safari" />
         </Group>
       </div>
     </section>
@@ -193,7 +194,7 @@ youtube.com/*           Valentin
         </li>
         <li>
           <p class="strong">Write your first rule</p>
-          <code>mkdir -p ~/.config/browser-picker &amp;&amp; echo 'github.com/work/* Work' &gt;&gt; {rulesPath}</code>
+          <code>mkdir -p ~/.config/browser-picker &amp;&amp; echo 'github.com/acme/* Pro' &gt;&gt; {rulesPath}</code>
         </li>
       </ol>
     </section>
