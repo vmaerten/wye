@@ -11,5 +11,6 @@ let package = Package(
         // Everything testable without a UI: profiles, rules, URL transforms, journal.
         .target(name: "BrowserPickerCore"),
         .executableTarget(name: "BrowserPicker", dependencies: ["BrowserPickerCore"]),
+        .testTarget(name: "BrowserPickerCoreTests", dependencies: ["BrowserPickerCore"]),
     ]
 )
