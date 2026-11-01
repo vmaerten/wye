@@ -1,0 +1,68 @@
+/* Wye tokens, from design/tokens.json. .wy-dark switches a block to the dark theme. */
+:root,
+.wy-light {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --window: #ececec;
+  --surface: #ffffff;
+  --surface-sunken: #f5f5f7;
+  --panel: #f6f6f6;
+  --line: #d9d9d9;
+  --line-strong: #7e7e83;
+  --ink: #1d1d1f;
+  --ink-muted: #5e5e63;
+  --ink-faint: #8e8e93;
+  --accent: #0064e1;
+  --on-accent: #ffffff;
+  --focus-ring: #0064e1;
+  --signal: #08745c;
+  --on-signal: #ffffff;
+  --signal-soft: #ddf2eb;
+  --signal-lamp: #3ccfa8;
+  --warn: #8a5200;
+  --warn-soft: #fff0d4;
+  --danger: #b8261b;
+  --danger-soft: #fde4e1;
+  --graphite: #1d2024;
+  --rail: #f4f1ea;
+  --rail-dim: #454b53;
+  --shadow-panel: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+.wy-dark {
+  --window: #282828;
+  --surface: #1e1e1e;
+  --surface-sunken: #191919;
+  --panel: #2a2a2a;
+  --line: #3a3a3a;
+  --line-strong: #7a7a80;
+  --ink: #f2f2f2;
+  --ink-muted: #a8a8ad;
+  --ink-faint: #6e6e73;
+  --accent: #0a5fd6;
+  --on-accent: #ffffff;
+  --focus-ring: #4c9bff;
+  --signal: #3ccfa8;
+  --on-signal: #06261f;
+  --signal-soft: #123a31;
+  --warn: #ffc560;
+  --warn-soft: #3a2c0f;
+  --danger: #ff8a80;
+  --danger-soft: #3f1a17;
+  --shadow-panel: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+}
+.wy-light {
+  color: var(--ink);
+}

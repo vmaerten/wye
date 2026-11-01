@@ -1,0 +1,36 @@
+---
+// Static: the site shows what the app's tester answers, it does not route anything.
+interface Props {
+  value: string;
+  rewritten?: string;
+  line: number;
+  rule: string;
+  target: string;
+}
+const { value, rewritten, line, rule, target } = Astro.props;
+---
+
+<div class="wy-tester">
+  <div class="wy-field">{value}</div>
+  <div class="wy-tester-result">
+    {
+      rewritten && (
+        <div class="wy-tester-step">
+          <b>Réécrite</b>
+          <code>{rewritten}</code>
+        </div>
+      )
+    }
+    <div class="wy-tester-step"><b>Règle</b><code>ligne {line} · {rule}</code></div>
+    <div class="wy-tester-step"><b>Ouvre</b><span class="wy-ok">{target}</span></div>
+  </div>
+</div>
+
+<style>
+  /* An input in the app; here a plain line, so it must not wrap out of its 24 px box. */
+  .wy-field {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

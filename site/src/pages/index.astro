@@ -1,0 +1,449 @@
+---
+import Base from "../layouts/Base.astro";
+import CopyCommand from "../components/CopyCommand.astro";
+import Group from "../components/Group.astro";
+import KeyCap from "../components/KeyCap.astro";
+import Mark from "../components/Mark.astro";
+import Picker, { type Target } from "../components/Picker.astro";
+import RuleRow from "../components/RuleRow.astro";
+import UrlTester from "../components/UrlTester.astro";
+
+const repo = "https://github.com/vmaerten/browser-picker";
+const install = "brew install --cask vmaerten/tap/browser-picker";
+const rulesPath = "~/.config/browser-picker/rules.conf";
+
+const targets: Target[] = [
+  { name: "Valentin", detail: "perso@gmail.com · Chrome", color: "#1a73e8" },
+  { name: "Ondorse", detail: "pro@ondorse.co · Chrome", color: "#188038" },
+  { name: "Perso", detail: "Brave", color: "#e8710a" },
+  { name: "Safari", detail: "Navigateur", kind: "browser" },
+  { name: "Firefox", detail: "Navigateur", kind: "browser" },
+];
+
+const features = [
+  {
+    title: "Every Chromium profile",
+    text: "Reads your profiles from Chrome, Brave, Edge, Vivaldi, Chromium and Helium, in their own order, with their colours and pictures.",
+  },
+  {
+    title: "Keyboard first",
+    text: "The popup takes the keyboard without stealing focus from the app you clicked in. Escape or a click outside opens nothing.",
+  },
+  {
+    title: "Cleaner links",
+    text: "Strip utm_* and friends, unwrap Outlook and Google redirects, upgrade to HTTPS. Each one is a line you turn on.",
+  },
+  {
+    title: "Never loses a link",
+    text: "If a browser fails to open, the link falls back to Chrome, then Safari. Every link and choice is written to a log.",
+  },
+  {
+    title: "A window that checks",
+    text: "Open Wye by hand to see whether it is the default browser, whether it can read your profiles, and which rules are broken.",
+  },
+  {
+    title: "Force the question",
+    text: "Hold fn while clicking a link to skip the rules and choose by hand, just this once.",
+  },
+];
+---
+
+<Base
+  title="Wye · Every link on the right track"
+  description="The macOS default browser that opens each link in the right browser and profile. Rules in a text file, a keyboard popup when none matches."
+>
+  <header class="top">
+    <div class="wrap top-row">
+      <a href="#main" class="logo"><Mark height={24} /><span>Wye</span></a>
+      <nav aria-label="Main">
+        <span class="nav-links">
+          <a href="#how">How it works</a>
+          <a href="#rules">Rules</a>
+          <a href="#install">Install</a>
+        </span>
+        <a class="nav-github" href={repo}>GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero">
+      <div class="hero-text">
+        <p class="eyebrow">macOS default browser · free and open source</p>
+        <h1>Every link on the right track.</h1>
+        <p class="lede">
+          Wye becomes your default browser and sends each link to the right browser and profile. A
+          rule decides; when none does, a keyboard popup asks. You see it for a second, then the
+          link is open.
+        </p>
+        <div class="hero-install">
+          <CopyCommand command={install} />
+          <p class="small muted">macOS 15 or later · Chrome, Brave, Edge, Vivaldi, Arc, Safari, Firefox</p>
+        </div>
+      </div>
+      <div class="hero-picker">
+        <Picker
+          url="https://docs.google.com/document/d/1xQ4/edit"
+          targets={targets}
+          selected={1}
+          label="The Wye popup asking where to open a docs.google.com link, with the Ondorse profile preselected"
+        />
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap stack-40 pad-88">
+        <h2>One link in, one track out</h2>
+        <div class="grid3">
+          <div class="card">
+            <p class="step">01</p>
+            <h3>A link arrives</h3>
+            <p class="soft">
+              From Slack, Mail, Notion or the terminal. Wye is the default browser, so every http and
+              https link comes to it first.
+            </p>
+          </div>
+          <div class="card">
+            <p class="step">02</p>
+            <h3>A rule decides</h3>
+            <p class="soft">
+              One line per rule in a text file: a glob, then a profile. The first match wins, and the
+              link opens straight in that profile.
+            </p>
+          </div>
+          <div class="card">
+            <p class="step">03</p>
+            <h3>Or you pick</h3>
+            <p class="soft">
+              No rule? A popup lists your profiles and browsers. Press <KeyCap>1</KeyCap> to <KeyCap
+                >9</KeyCap
+              >, hold <KeyCap>⇧</KeyCap> for a private window, <KeyCap>⌥</KeyCap> to stay where you are.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rules" class="wrap pad-104 split">
+      <div class="stack-20">
+        <h2>Rules you can read</h2>
+        <p class="soft measure">
+          No settings screen to click through. Rules live in <code class="path">{rulesPath}</code>,
+          are read again for every link, and the app window shows which one a URL hits.
+        </p>
+        <pre class="conf"><span class="comment"># Clean links before routing them</span>
+@strip-trackers
+@unwrap-redirects
+
+<span class="comment"># glob                  target</span>
+github.com/ondorse/*    Ondorse
+*.ondorse.co/*          Ondorse
+linear.app/*            Ondorse
+youtube.com/*           Valentin
+*.apple.com/*           Safari</pre>
+      </div>
+      <div class="stack-20" aria-label="The rules file as the Wye window shows it" role="group">
+        <Group title="Tester une URL">
+          <UrlTester
+            value="https://github.com/ondorse/app?utm_source=slack"
+            rewritten="https://github.com/ondorse/app"
+            line={6}
+            rule="github.com/ondorse/*"
+            target="Chrome · Ondorse"
+          />
+        </Group>
+        <Group title="Règles">
+          <RuleRow line={2} setting="@strip-trackers" />
+          <RuleRow line={3} setting="@unwrap-redirects" />
+          <RuleRow line={6} glob="github.com/ondorse/*" target="Ondorse" match />
+          <RuleRow line={7} glob="*.ondorse.co/*" target="Ondorse" />
+          <RuleRow line={8} glob="linear.app/*" target="Ondorse" />
+          <RuleRow line={9} glob="youtube.com/*" target="Valentin" />
+          <RuleRow line={10} glob="*.apple.com/*" target="Safari" />
+        </Group>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap stack-40 pad-88">
+        <h2>Small, and it stays out of the way</h2>
+        <div class="grid3">
+          {
+            features.map((f) => (
+              <div class="stack-8">
+                <h3 class="feature">{f.title}</h3>
+                <p class="soft">{f.text}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="wrap pad-104 stack-32">
+      <h2>Set up in three steps</h2>
+      <ol class="steps">
+        <li class="on">
+          <p class="strong">Install with Homebrew</p>
+          <code>{install}</code>
+        </li>
+        <li>
+          <p class="strong">Make it the default browser</p>
+          <p class="small soft">System Settings › Desktop &amp; Dock › Default web browser › Wye</p>
+        </li>
+        <li>
+          <p class="strong">Write your first rule</p>
+          <code>mkdir -p ~/.config/browser-picker &amp;&amp; echo 'github.com/work/* Work' &gt;&gt; {rulesPath}</code>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span class="foot-brand"><Mark height={18} />Wye · MIT licence · made by vmaerten</span>
+      <span class="foot-links"><a href={repo}>GitHub</a><a href={`${repo}/releases`}>Releases</a></span>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .top {
+    border-bottom: 1px solid var(--rule);
+  }
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    height: 64px;
+  }
+  /* Logotype: SF Pro Display Semibold, cap height about 60 % of the mark. */
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 14px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 28px;
+  }
+  .nav-links a {
+    color: var(--text-soft);
+  }
+  .nav-github {
+    padding: 7px 14px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--rail-dim);
+    color: var(--text);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 64px;
+    align-items: center;
+    padding-top: 96px;
+    padding-bottom: 112px;
+  }
+  .hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-width: 0;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .lede {
+    max-width: 540px;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--text-soft);
+  }
+  .hero-install {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+    max-width: 100%;
+  }
+  .hero-picker {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    border-radius: 14px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+  .card h3 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .step {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .feature {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .measure {
+    max-width: 480px;
+  }
+  .path {
+    color: var(--text);
+  }
+  .conf {
+    margin: 0;
+    padding: 20px 22px;
+    border-radius: 12px;
+    background: var(--bg-code);
+    box-shadow: inset 0 0 0 1px #2f343a;
+    font-size: 13px;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+  .comment {
+    color: #7e838a;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 2px solid var(--rail-dim);
+  }
+  .steps li.on {
+    border-top-color: var(--signal-lamp);
+  }
+  .steps code {
+    font-size: 13px;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .foot {
+    border-top: 1px solid var(--rule);
+  }
+  .foot-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-top: 28px;
+    padding-bottom: 40px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .foot-brand,
+  .foot-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .foot-links {
+    gap: 20px;
+  }
+  .foot-links a {
+    color: var(--text-soft);
+  }
+
+  .stack-8,
+  .stack-20,
+  .stack-32,
+  .stack-40 {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .stack-8 {
+    gap: 8px;
+  }
+  .stack-20 {
+    gap: 20px;
+  }
+  .stack-32 {
+    gap: 32px;
+  }
+  .stack-40 {
+    gap: 40px;
+  }
+  .pad-88 {
+    padding-top: 88px;
+    padding-bottom: 88px;
+  }
+  .pad-104 {
+    padding-top: 104px;
+    padding-bottom: 104px;
+  }
+  .small {
+    font-size: 14px;
+  }
+  .strong {
+    font-weight: 600;
+  }
+
+  @media (max-width: 860px) {
+    .hero,
+    .split,
+    .grid3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero {
+      padding-top: 56px;
+      padding-bottom: 72px;
+    }
+    .nav-links {
+      display: none;
+    }
+    .pad-88,
+    .pad-104 {
+      padding-top: 64px;
+      padding-bottom: 64px;
+    }
+  }
+</style>
