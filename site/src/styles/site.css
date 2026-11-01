@@ -1,6 +1,6 @@
-/* Site layout on top of the Wye tokens. Titles use Big Shoulders Display, the website's only departure from the system font. */
+/* Site layout on top of the Wye tokens. Titles use Newsreader, the website's only departure from the system font. */
 :root {
-  --font-site-display: "Big Shoulders Display", var(--font-display);
+  --font-site-display: "Newsreader", Georgia, serif;
   --bg: var(--graphite);
   --bg-band: #17191d;
   --bg-code: #15171a;
@@ -49,16 +49,16 @@ h1,
 h2 {
   margin: 0;
   font-family: var(--font-site-display);
-  font-weight: 800;
-  letter-spacing: 0;
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 h1 {
-  font-size: clamp(56px, 8vw, 112px);
-  line-height: 0.92;
+  font-size: clamp(44px, 5.4vw, 72px);
+  line-height: 1.04;
 }
 h2 {
-  font-size: clamp(38px, 4.6vw, 60px);
-  line-height: 1;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.1;
 }
 h3,
 p {
