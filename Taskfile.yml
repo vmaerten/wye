@@ -1,8 +1,10 @@
 version: '3'
 
 vars:
-  APP: dist/browser-picker.app
-  INSTALLED: '{{.HOME}}/Applications/browser-picker.app'
+  APP: dist/Wye.app
+  INSTALLED: '{{.HOME}}/Applications/Wye.app'
+  # Name of the bundle before the app was called Wye.
+  PREVIOUS: '{{.HOME}}/Applications/browser-picker.app'
   LSREGISTER: /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   VERSION:
     sh: git describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//' || true
@@ -30,9 +32,10 @@ tasks:
     cmds:
       - swift build -c release --product browser-picker
       - rm -rf {{.APP}}
-      - mkdir -p {{.APP}}/Contents/MacOS
+      - mkdir -p {{.APP}}/Contents/MacOS {{.APP}}/Contents/Resources
       - cp "$(swift build -c release --show-bin-path)/browser-picker" {{.APP}}/Contents/MacOS/
       - cp Resources/Info.plist {{.APP}}/Contents/
+      - cp design/AppIcon.icns {{.APP}}/Contents/Resources/
       - plutil -replace CFBundleShortVersionString -string '{{.VERSION | default "0.0.0"}}' {{.APP}}/Contents/Info.plist
       - plutil -replace CFBundleVersion -string '{{.BUILD_NUMBER}}' {{.APP}}/Contents/Info.plist
       - codesign --force --sign '{{.SIGN_IDENTITY}}' {{.APP}}
@@ -58,6 +61,8 @@ tasks:
       - task: build
       # The app stays resident; the next link relaunches the new build.
       - pkill -x browser-picker || true
+      # Two bundles with the same id would leave LaunchServices free to pick the old one.
+      - if [ -d '{{.PREVIOUS}}' ]; then '{{.LSREGISTER}}' -u '{{.PREVIOUS}}'; rm -rf '{{.PREVIOUS}}'; fi
       - rm -rf '{{.INSTALLED}}'
       - cp -R {{.APP}} '{{.INSTALLED}}'
       - '{{.LSREGISTER}} -f "{{.INSTALLED}}"'

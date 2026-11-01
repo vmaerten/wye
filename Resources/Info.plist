@@ -5,7 +5,11 @@
 	<key>CFBundleIdentifier</key>
 	<string>fr.vmaerten.browser-picker</string>
 	<key>CFBundleName</key>
-	<string>browser-picker</string>
+	<string>Wye</string>
+	<key>CFBundleDisplayName</key>
+	<string>Wye</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
 	<string>browser-picker</string>
 	<key>CFBundlePackageType</key>
