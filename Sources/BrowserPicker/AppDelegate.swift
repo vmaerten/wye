@@ -4,6 +4,7 @@ import BrowserPickerCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let journal = Journal()
     private lazy var launcher = Launcher(journal: journal)
+    private let home = FileManager.default.homeDirectoryForCurrentUser
 
     // Registered before launch finishes: the URL that launched the app arrives
     // before applicationDidFinishLaunching. Each URL comes in its own event.
@@ -19,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             journal.record("received \(url.absoluteString)")
-            launcher.open(url)
+            route(url)
         }
     }
 
@@ -30,6 +31,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             journal.record("error: not a URL: \(raw)")
             return
         }
-        launcher.open(url)
+        route(url)
+    }
+
+    private func route(_ received: URL) {
+        guard received.scheme == "http" || received.scheme == "https" else {
+            launcher.openInFallbackBrowser(received)
+            return
+        }
+        // Read afresh for each link: editing the rules or a profile needs no reload.
+        let rules = RuleFile.load(home: home)
+        let catalog = Catalog.load(home: home) { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        let url = URLCleaner.clean(received, settings: rules.settings)
+        if url != received {
+            journal.record("cleaned into \(url.absoluteString)")
+        }
+
+        switch rules.decide(url, catalog: catalog) {
+        case .open(let target, let rule):
+            journal.record("rule line \(rule.line) \(rule.pattern) -> \(target)")
+            launcher.open(url, in: target)
+        case .ask(let unknownTarget):
+            if let rule = unknownTarget {
+                journal.record("rule line \(rule.line) \(rule.pattern) -> unknown target \(rule.target)")
+            } else {
+                journal.record("no rule")
+            }
+            // Until the popup exists, links without a rule keep the old behaviour.
+            launcher.openInFallbackBrowser(url)
+        }
     }
 }
