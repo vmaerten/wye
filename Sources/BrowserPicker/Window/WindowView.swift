@@ -2,32 +2,13 @@ import AppKit
 import BrowserPickerCore
 import SwiftUI
 
+/// Everything Wye sees, top to bottom: state, URL tester, rules, profiles,
+/// shortcuts and journal. Read only: actions open a setting or a file.
 struct WindowView: View {
-    enum Section: String, CaseIterable, Identifiable {
-        case overview = "Vue d'ensemble"
-        case rules = "Règles"
-        case profiles = "Profils"
-        case shortcuts = "Raccourcis"
-        case journal = "Journal"
-
-        var id: Self { self }
-
-        var icon: String {
-            switch self {
-            case .overview: "checkmark.circle"
-            case .rules: "list.bullet"
-            case .profiles: "person.crop.circle"
-            case .shortcuts: "keyboard"
-            case .journal: "clock"
-            }
-        }
-    }
-
     /// State lives in an ObservableObject rather than `@State`: the macOS 26
     /// SDK implements `@State` as a macro whose plugin ships with Xcode only,
     /// and the app builds with the Command Line Tools.
     final class Model: ObservableObject {
-        @Published var section: Section = .overview
         @Published var testURL = "https://github.com/ondorse/x?utm_source=slack"
     }
 
@@ -35,166 +16,37 @@ struct WindowView: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        NavigationSplitView {
-            List(Section.allCases, selection: $model.section) { section in
-                Label(section.rawValue, systemImage: section.icon).tag(section)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Wye.Space.s6) {
+                header
+                InsetGroup(title: "État") { StatusList(snapshot: snapshot) }
+                InsetGroup(title: "Tester une URL") { Tester(snapshot: snapshot, model: model, explanation: explanation) }
+                RulesSection(snapshot: snapshot, matchedLine: matchedLine)
+                InsetGroup(title: "Profils détectés") { ProfileList(snapshot: snapshot) }
+                InsetGroup(title: "Raccourcis") { Shortcuts() }
+                JournalSection(lines: snapshot.journalLines)
             }
-            .navigationSplitViewColumnWidth(190)
-            .safeAreaInset(edge: .bottom) {
-                Text("browser-picker \(snapshot.version)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(10)
-            }
-        } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch model.section {
-                    case .overview: OverviewSection(snapshot: snapshot)
-                    case .rules: RulesSection(snapshot: snapshot, model: model)
-                    case .profiles: ProfilesSection(snapshot: snapshot)
-                    case .shortcuts: ShortcutsSection()
-                    case .journal: JournalSection(lines: snapshot.journalLines)
-                    }
-                }
-                .padding(22)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .navigationTitle(model.section.rawValue)
+            .padding(Wye.Space.s6)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-}
-
-// MARK: - Overview
-
-private struct OverviewSection: View {
-    let snapshot: Snapshot
-
-    var body: some View {
-        Card {
-            defaultBrowserCheck
-            Divider()
-            ForEach(chromiumEntries, id: \.browser.name) { entry in
-                ProfilesCheck(entry: entry)
-                Divider()
-            }
-            Check(ok: rulesAreClean, warning: true, title: rulesTitle, detail: rulesDetail)
-        }
-        Card {
-            Text("Transformations").font(.headline)
-            ForEach(Setting.allCases, id: \.self) { setting in
-                let on = snapshot.rules.settings.contains(setting)
-                HStack {
-                    Circle().fill(on ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
-                    Text("@\(setting.rawValue)").font(.system(.body, design: .monospaced))
-                    Text(on ? "activé" : "désactivé").foregroundStyle(.secondary)
-                }
-            }
-        }
+        .background(Color(wye: Wye.Palette.window))
+        .foregroundStyle(Color(wye: Wye.Palette.ink))
+        .font(.wye(Wye.TypeStyle.body))
     }
 
-    @ViewBuilder private var defaultBrowserCheck: some View {
-        if snapshot.isDefaultBrowser {
-            Check(ok: true, title: "Navigateur par défaut", detail: "browser-picker reçoit les liens http et https.")
-        } else {
-            Check(ok: false, title: "Pas navigateur par défaut",
-                  detail: "Les liens partent encore directement dans un autre navigateur.",
-                  action: ("Ouvrir Bureau et Dock…", SystemSettings.openDefaultBrowser))
-        }
-    }
-
-    private var chromiumEntries: [Catalog.Entry] {
-        snapshot.catalog.entries.filter { entry in
-            if case .chromium = entry.browser.family { return true }
-            return false
-        }
-    }
-
-    private var rulesAreClean: Bool {
-        snapshot.unknownTargetRules.isEmpty && snapshot.rules.problems.isEmpty
-    }
-
-    private var rulesTitle: String {
-        snapshot.rules.source == nil ? "Aucun fichier de règles" : "\(snapshot.rules.rules.count) règles"
-    }
-
-    private var rulesDetail: String {
-        let unknown = snapshot.unknownTargetRules.map { "Ligne \($0.line) : « \($0.target) » introuvable" }
-        return ([snapshot.rulesPath] + unknown + snapshot.rules.problems).joined(separator: "\n")
-    }
-}
-
-private struct ProfilesCheck: View {
-    let entry: Catalog.Entry
-
-    var body: some View {
-        switch entry.profiles {
-        case .loaded(let profiles):
-            Check(ok: true, title: "Profils \(entry.browser.name) lus", detail: "\(profiles.count) profils dans Local State.")
-        case .denied:
-            Check(ok: false, title: "Lecture des profils \(entry.browser.name) refusée",
-                  detail: "macOS bloque son dossier de données : le popup ne propose que le navigateur.",
-                  action: ("Ouvrir Accès complet au disque…", SystemSettings.openFullDiskAccess))
-        case .none:
-            Check(ok: true, title: "\(entry.browser.name) sans profil", detail: "Pas de Local State lisible : ouvert sans profil.")
-        }
-    }
-}
-
-// MARK: - Rules
-
-private struct RulesSection: View {
-    let snapshot: Snapshot
-    @ObservedObject var model: WindowView.Model
-
-    private var testURL: String { model.testURL }
-
-    var body: some View {
-        HStack {
-            Text(snapshot.rulesPath).font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
-            Spacer()
-            if let source = snapshot.rules.source {
-                Button("Ouvrir dans l'éditeur") { NSWorkspace.shared.open(source) }
-            }
-        }
-        Card {
-            Text("Tester une URL").font(.headline)
-            TextField("https://…", text: $model.testURL)
-                .textFieldStyle(.roundedBorder)
-                .font(.system(.body, design: .monospaced))
-            tester
-        }
-        Card {
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
-                GridRow {
-                    Text("Ligne"); Text("Motif"); Text("Cible"); Text("État")
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                ForEach(snapshot.rules.rules, id: \.line) { rule in
-                    let known = snapshot.catalog.resolve(rule.target) != nil
-                    GridRow {
-                        Text("\(rule.line)").monospacedDigit().foregroundStyle(.secondary)
-                        Text(rule.pattern).font(.system(.body, design: .monospaced))
-                        Text(rule.target)
-                        Text(known ? (rule.line == matchedLine ? "correspond" : "ok") : "cible introuvable")
-                            .foregroundStyle(known ? (rule.line == matchedLine ? Color.accentColor : .secondary) : .orange)
-                            .fontWeight(rule.line == matchedLine || !known ? .semibold : .regular)
-                    }
-                }
-                GridRow {
-                    Text("")
-                    Text("aucune règle ne correspond").foregroundStyle(.secondary)
-                    Text("popup").foregroundStyle(.secondary)
-                    Text("")
-                }
+    private var header: some View {
+        HStack(spacing: Wye.Space.s3) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Wye").font(.wye(Wye.TypeStyle.title))
+                Text("Version \(snapshot.version)").font(.wye(Wye.TypeStyle.secondary)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
             }
         }
     }
 
     private var explanation: Explanation? {
-        guard let url = URL(string: testURL.trimmingCharacters(in: .whitespaces)),
-              url.scheme == "http" || url.scheme == "https", url.host != nil else { return nil }
+        let text = model.testURL.trimmingCharacters(in: .whitespaces)
+        guard let url = URL(string: text), url.scheme == "http" || url.scheme == "https", url.host != nil else { return nil }
         return snapshot.rules.explain(url, catalog: snapshot.catalog)
     }
 
@@ -205,113 +57,328 @@ private struct RulesSection: View {
         default: nil
         }
     }
-
-    @ViewBuilder private var tester: some View {
-        if let explanation {
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-                if explanation.cleaned.absoluteString != testURL.trimmingCharacters(in: .whitespaces) {
-                    GridRow { Text("Transformée").foregroundStyle(.secondary); Mono(explanation.cleaned.absoluteString) }
-                }
-                GridRow { Text("Comparée à").foregroundStyle(.secondary); Mono(explanation.matchText) }
-                GridRow {
-                    Text("Résultat").foregroundStyle(.secondary)
-                    switch explanation.decision {
-                    case .open(let target, let rule):
-                        Text("Ligne \(rule.line) → \(target.description)").fontWeight(.semibold).foregroundStyle(.green)
-                    case .ask(let rule?):
-                        Text("Ligne \(rule.line) → « \(rule.target) » introuvable : popup").fontWeight(.semibold).foregroundStyle(.orange)
-                    case .ask(nil):
-                        Text("Aucune règle : popup").fontWeight(.semibold)
-                    }
-                }
-            }
-        } else {
-            Text("Saisir une URL http ou https.").foregroundStyle(.secondary)
-        }
-    }
 }
 
-// MARK: - Profiles
+// MARK: - État
 
-private struct ProfilesSection: View {
+private struct StatusList: View {
     let snapshot: Snapshot
 
     var body: some View {
-        let choices = snapshot.catalog.choices
-        Card {
-            ForEach(Array(choices.targets.enumerated()), id: \.offset) { index, target in
-                HStack(spacing: 12) {
-                    Text(index < 9 ? "\(index + 1)" : "").monospacedDigit().foregroundStyle(.secondary).frame(width: 16)
-                    VStack(alignment: .leading, spacing: 1) {
-                        switch target {
-                        case .profile(let browser, let profile):
-                            Text(profile.name).fontWeight(.medium)
-                            Text([profile.email, browser.name, profile.directory].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
-                        case .browser(let browser):
-                            Text(browser.name).fontWeight(.medium)
-                            Text(snapshot.deniedBrowsers.contains(browser) ? "profils illisibles" : "sans profil")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    if index == choices.preselected {
-                        Text("présélectionné").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                if index < choices.targets.count - 1 { Divider() }
-            }
+        Separated(items) { item in StatusRow(item: item) }
+    }
+
+    /// Fixed order: default browser, profile access, rules, transformations.
+    private var items: [StatusItem] {
+        [defaultBrowser, profileAccess, rules] + Setting.allCases.map { setting in
+            snapshot.rules.settings.contains(setting)
+                ? StatusItem(state: .ok, label: "@\(setting.rawValue)", detail: "Actif")
+                : StatusItem(state: .off, label: "@\(setting.rawValue)", detail: "Inactif")
         }
-        Text("L'ordre est celui du navigateur : les touches 1 à 9 ne bougent pas. Dans une règle, écrire le nom affiché (Ondorse) ou Navigateur:Nom (Chrome:Ondorse).")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+    }
+
+    private var defaultBrowser: StatusItem {
+        snapshot.isDefaultBrowser
+            ? StatusItem(state: .ok, label: "Navigateur par défaut", detail: "Wye reçoit les liens http et https")
+            : StatusItem(state: .error, label: "Navigateur par défaut", detail: "Les liens partent encore dans un autre navigateur",
+                         action: .init(title: "Ouvrir les Réglages", primary: true, run: SystemSettings.openDefaultBrowser))
+    }
+
+    private var profileAccess: StatusItem {
+        let label = "Accès aux profils"
+        if !snapshot.deniedBrowsers.isEmpty {
+            let names = snapshot.deniedBrowsers.map(\.name).joined(separator: ", ")
+            return StatusItem(state: .warn, label: label, detail: "\(names) : lecture refusée (EPERM)",
+                              action: .init(title: "Ouvrir les Réglages", primary: false, run: SystemSettings.openFullDiskAccess))
+        }
+        let read = snapshot.catalog.entries.compactMap { entry -> String? in
+            guard case .loaded(let profiles) = entry.profiles, !profiles.isEmpty else { return nil }
+            return "\(entry.browser.name) : \(plural(profiles.count, "profil lu", "profils lus"))"
+        }
+        return read.isEmpty
+            ? StatusItem(state: .off, label: label, detail: "Aucun navigateur à profils")
+            : StatusItem(state: .ok, label: label, detail: read.joined(separator: " · "))
+    }
+
+    private var rules: StatusItem {
+        guard snapshot.rules.source != nil else {
+            return StatusItem(state: .off, label: "Règles", detail: "Aucun fichier : le popup s'ouvrira pour chaque lien")
+        }
+        let broken = snapshot.unknownTargetRules.count + snapshot.rules.problems.count
+        let total = snapshot.rules.rules.count + snapshot.rules.problems.count
+        if broken > 0 {
+            return StatusItem(state: .error, label: "Règles",
+                              detail: "\(plural(broken, "règle cassée", "règles cassées")) sur \(total)")
+        }
+        return StatusItem(state: .ok, label: "Règles",
+                          detail: total == 1 ? "1 règle valide" : "\(total) règles, toutes valides")
     }
 }
 
-// MARK: - Shortcuts
+private struct StatusItem {
+    enum State { case ok, warn, error, off }
 
-private struct ShortcutsSection: View {
-    private let popup: [(String, String, String)] = [
-        ("1 … 9", "Ouvrir dans la cible n", "Ordre fixe, celui du navigateur"),
-        ("↩", "Ouvrir la sélection", "Le profil le plus récent est présélectionné"),
-        ("↑ ↓ ⇥", "Changer la sélection", "⇧⇥ remonte"),
-        ("⇧ + choix", "Fenêtre de navigation privée", "Sauf Safari et Arc"),
-        ("⌥ + choix", "Ouvrir en arrière-plan", "L'app d'origine reste devant"),
-        ("⌘C", "Copier le lien", "Ferme le popup sans rien ouvrir"),
-        ("esc", "Annuler", "Un clic à côté aussi : rien ne s'ouvre"),
+    struct Action {
+        let title: String
+        /// Only for what unblocks a broken state, once per window.
+        let primary: Bool
+        let run: () -> Void
+    }
+
+    let state: State
+    let label: String
+    let detail: String
+    var action: Action?
+}
+
+private struct StatusRow: View {
+    let item: StatusItem
+
+    var body: some View {
+        HStack(spacing: Wye.Space.s3) {
+            // The symbol changes shape with the state: colour never carries it alone.
+            Image(systemName: symbol).foregroundStyle(color).frame(width: 16)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.label)
+                Text(item.detail).font(.wye(Wye.TypeStyle.secondary))
+                    .foregroundStyle(item.state == .ok || item.state == .off ? Color(wye: Wye.Palette.inkMuted) : color)
+            }
+            Spacer()
+            if let action = item.action {
+                if action.primary {
+                    Button(action.title, action: action.run)
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color(wye: Wye.Palette.signal))
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button(action.title, action: action.run)
+                }
+            }
+        }
+        .padding(.vertical, Wye.Space.s2)
+        .padding(.horizontal, Wye.Space.s3)
+    }
+
+    private var symbol: String {
+        switch item.state {
+        case .ok: "checkmark.circle.fill"
+        case .warn: "exclamationmark.triangle.fill"
+        case .error: "xmark.circle.fill"
+        case .off: "minus.circle"
+        }
+    }
+
+    private var color: Color {
+        switch item.state {
+        case .ok: Color(wye: Wye.Palette.signal)
+        case .warn: Color(wye: Wye.Palette.warn)
+        case .error: Color(wye: Wye.Palette.danger)
+        case .off: Color(wye: Wye.Palette.inkMuted)
+        }
+    }
+}
+
+// MARK: - Tester une URL
+
+private struct Tester: View {
+    let snapshot: Snapshot
+    @ObservedObject var model: WindowView.Model
+    let explanation: Explanation?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Wye.Space.s2) {
+            TextField("https://…", text: $model.testURL)
+                .textFieldStyle(.roundedBorder)
+                .font(.wye(Wye.TypeStyle.url))
+            if let explanation {
+                // In processing order: rewrite, rule, target.
+                Grid(alignment: .leading, horizontalSpacing: Wye.Space.s2, verticalSpacing: 2) {
+                    step("Réécrite") {
+                        if explanation.cleaned.absoluteString == model.testURL.trimmingCharacters(in: .whitespaces) {
+                            Text("inchangée").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                        } else {
+                            Text(explanation.cleaned.absoluteString).font(.wye(Wye.TypeStyle.url))
+                        }
+                    }
+                    step("Règle") { rule(explanation.decision) }
+                    step("Ouvre") { target(explanation.decision) }
+                }
+            } else {
+                Text("Saisir une URL http ou https").foregroundStyle(Color(wye: Wye.Palette.inkFaint))
+            }
+        }
+        .padding(Wye.Space.s3)
+    }
+
+    private func step(_ title: String, @ViewBuilder value: () -> some View) -> some View {
+        GridRow {
+            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                .frame(minWidth: 84, alignment: .leading)
+            value().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+        }
+    }
+
+    @ViewBuilder private func rule(_ decision: Decision) -> some View {
+        switch decision {
+        case .open(_, let rule), .ask(let rule?):
+            Text("ligne \(rule.line) · \(rule.pattern)").font(.wye(Wye.TypeStyle.url))
+        case .ask(nil):
+            Text("aucune").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+        }
+    }
+
+    @ViewBuilder private func target(_ decision: Decision) -> some View {
+        switch decision {
+        case .open(let target, _):
+            Text(TargetStyle.label(target)).foregroundStyle(Color(wye: Wye.Palette.signal))
+        case .ask(let rule?):
+            Text("le popup (cible \(rule.target) introuvable)").foregroundStyle(Color(wye: Wye.Palette.warn))
+        case .ask(nil):
+            Text("le popup").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+        }
+    }
+}
+
+// MARK: - Règles
+
+private struct RulesSection: View {
+    let snapshot: Snapshot
+    let matchedLine: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Wye.Space.s1) {
+            HStack(alignment: .lastTextBaseline) {
+                SectionTitle("Règles")
+                Text(snapshot.rulesPath).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                Spacer()
+                if let source = snapshot.rules.source {
+                    Button("Ouvrir rules.conf") { NSWorkspace.shared.open(source) }
+                }
+            }
+            InsetGroupBox {
+                if snapshot.rules.rules.isEmpty && snapshot.rules.problems.isEmpty {
+                    Text("Aucune règle : chaque lien ouvre le popup")
+                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                        .padding(Wye.Space.s3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Separated(rows) { $0 }
+                }
+            }
+        }
+    }
+
+    private var rows: [AnyView] {
+        snapshot.rules.rules.map { rule in
+            AnyView(RuleRow(rule: rule, matched: rule.line == matchedLine,
+                            broken: snapshot.catalog.resolve(rule.target) == nil))
+        } + snapshot.rules.problems.map { problem in
+            AnyView(Text(problem).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
+                .padding(.vertical, 6).padding(.horizontal, Wye.Space.s3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(wye: Wye.Palette.dangerSoft)))
+        }
+    }
+}
+
+private struct RuleRow: View {
+    let rule: Rule
+    /// The first rule the tester's URL hits: the one that wins.
+    let matched: Bool
+    let broken: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Wye.Space.s3) {
+                Text("\(rule.line)").font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                    .frame(width: 28, alignment: .trailing)
+                Text(rule.pattern).lineLimit(1).truncationMode(.tail)
+                    .foregroundStyle(matched ? Color(wye: Wye.Palette.signal) : Color(wye: Wye.Palette.ink))
+                Spacer()
+                Text("→").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                Text(rule.target).foregroundStyle(targetColor)
+            }
+            .font(.wye(Wye.TypeStyle.url))
+            .fontWeight(matched ? .semibold : .regular)
+            if broken {
+                Text("cible \(rule.target) introuvable : le popup s'ouvrira")
+                    .font(.wye(Wye.TypeStyle.secondary))
+                    .foregroundStyle(Color(wye: Wye.Palette.danger))
+                    .padding(.leading, 28 + Wye.Space.s3)
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, Wye.Space.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background)
+    }
+
+    private var targetColor: Color {
+        broken ? Color(wye: Wye.Palette.danger) : matched ? Color(wye: Wye.Palette.signal) : Color(wye: Wye.Palette.ink)
+    }
+
+    private var background: Color {
+        broken ? Color(wye: Wye.Palette.dangerSoft) : matched ? Color(wye: Wye.Palette.signalSoft) : .clear
+    }
+}
+
+// MARK: - Profils détectés
+
+private struct ProfileList: View {
+    let snapshot: Snapshot
+
+    var body: some View {
+        Separated(snapshot.catalog.choices.targets.indices.map { $0 }) { index in
+            let target = snapshot.catalog.choices.targets[index]
+            HStack(spacing: Wye.Space.s2) {
+                Image(nsImage: TargetStyle.avatar(target, size: 20, home: snapshot.home))
+                    .resizable().frame(width: 20, height: 20)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(TargetStyle.name(target)).font(.wye(Wye.TypeStyle.headline))
+                    Text(TargetStyle.detail(target)).font(.wye(Wye.TypeStyle.secondary))
+                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                }
+                Spacer()
+            }
+            .padding(.vertical, 6)
+            .padding(.horizontal, Wye.Space.s3)
+        }
+    }
+}
+
+// MARK: - Raccourcis
+
+private struct Shortcuts: View {
+    private let entries: [(keys: [String], label: String)] = [
+        (["1", "…", "9"], "ouvrir dans la cible"),
+        (["↑", "↓", "↩"], "choisir et valider"),
+        (["⇧"], "navigation privée"),
+        (["⌥"], "ouvrir en arrière-plan"),
+        (["⌘", "C"], "copier le lien"),
+        (["esc"], "annuler, comme un clic à côté"),
+        (["fn"], "ou ⇧ ou ⌘⌥ + clic sur un lien : forcer le popup"),
     ]
 
     var body: some View {
-        Text("Dans le popup").font(.headline)
-        Card {
-            ForEach(popup, id: \.0) { keys, title, detail in
-                ShortcutRow(keys: keys, title: title, detail: detail)
+        Grid(alignment: .leading, horizontalSpacing: Wye.Space.s3, verticalSpacing: Wye.Space.s2) {
+            ForEach(entries, id: \.label) { entry in
+                GridRow {
+                    HStack(spacing: Wye.Space.s1) {
+                        ForEach(entry.keys, id: \.self) { key in
+                            if key == "…" {
+                                Text(key).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                            } else {
+                                KeyCap(key)
+                            }
+                        }
+                    }
+                    Text(entry.label)
+                }
             }
         }
-        Text("Au clic sur un lien").font(.headline)
-        Card {
-            ShortcutRow(keys: "fn, ⇧ ou ⌘⌥ + clic", title: "Forcer le popup", detail: "Ignore les règles pour ce lien")
-        }
-    }
-}
-
-private struct ShortcutRow: View {
-    let keys: String
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Text(keys)
-                .font(.system(.body, design: .rounded).weight(.medium))
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-                .frame(width: 110, alignment: .leading)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).fontWeight(.medium)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-        }
+        .padding(Wye.Space.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -321,66 +388,137 @@ private struct JournalSection: View {
     let lines: [String]
 
     var body: some View {
-        HStack {
-            Text("~/Library/Logs/browser-picker.log").font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
-            Spacer()
-            Button("Ouvrir le journal") { NSWorkspace.shared.open(Journal.defaultURL) }
-        }
-        Card {
-            if lines.isEmpty {
-                Text("Aucun lien reçu pour l'instant.").foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Wye.Space.s1) {
+            HStack(alignment: .lastTextBaseline) {
+                SectionTitle("Journal")
+                Text("~/Library/Logs/browser-picker.log").font(.wye(Wye.TypeStyle.url))
+                    .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                Spacer()
+                Button("Ouvrir le journal") { NSWorkspace.shared.open(Journal.defaultURL) }
             }
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                Mono(line).lineLimit(1).truncationMode(.middle)
+            InsetGroupBox {
+                if lines.isEmpty {
+                    Text("Aucun lien reçu pour l'instant")
+                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                        .padding(Wye.Space.s3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Separated(Array(lines.prefix(50))) { LogRow(line: $0) }
+                }
             }
         }
+    }
+}
+
+/// A journal line, most recent first: local time, then what happened.
+private struct LogRow: View {
+    let line: String
+
+    var body: some View {
+        let (time, message) = Self.split(line)
+        HStack(alignment: .firstTextBaseline, spacing: Wye.Space.s3) {
+            Text(time).font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                .frame(width: 64, alignment: .leading)
+            Text(message).font(.wye(Wye.TypeStyle.url))
+                .foregroundStyle(color(message))
+                .lineLimit(1).truncationMode(.tail)
+                .textSelection(.enabled)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, Wye.Space.s3)
+    }
+
+    private func color(_ message: String) -> Color {
+        if message.hasPrefix("error") { return Color(wye: Wye.Palette.danger) }
+        if message.hasPrefix("warning") { return Color(wye: Wye.Palette.warn) }
+        return Color(wye: Wye.Palette.ink)
+    }
+
+    private static func split(_ line: String) -> (String, String) {
+        guard let space = line.firstIndex(of: " "),
+              let date = try? Date(String(line[..<space]), strategy: .iso8601) else { return ("", line) }
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
+        return (time, String(line[line.index(after: space)...]))
     }
 }
 
 // MARK: - Building blocks
 
-private struct Card<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.separator))
-    }
-}
-
-private struct Check: View {
-    let ok: Bool
-    var warning = false
-    let title: String
-    let detail: String
-    var action: (String, () -> Void)?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: ok ? "checkmark.circle.fill" : warning ? "exclamationmark.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(ok ? .green : warning ? .orange : .red)
-                .font(.title2)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).fontWeight(.semibold)
-                Text(detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-            }
-            Spacer()
-            if let action {
-                Button(action.0, action: action.1)
-            }
-        }
-    }
-}
-
-private struct Mono: View {
+private struct SectionTitle: View {
     let text: String
 
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+        Text(text).font(.wye(Wye.TypeStyle.section)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+            .padding(.leading, Wye.Space.s3)
     }
+}
+
+/// A titled inset list on the window background, like a grouped Form section.
+private struct InsetGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Wye.Space.s1) {
+            SectionTitle(title)
+            InsetGroupBox { content }
+        }
+    }
+}
+
+private struct InsetGroupBox<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(wye: Wye.Palette.surface))
+            .clipShape(RoundedRectangle(cornerRadius: Wye.Radius.lg))
+            .overlay(RoundedRectangle(cornerRadius: Wye.Radius.lg).strokeBorder(Color(wye: Wye.Palette.line)))
+    }
+}
+
+/// Rows separated by a `line` rule.
+private struct Separated<Item, Row: View>: View {
+    let items: [Item]
+    let row: (Item) -> Row
+
+    init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.row = row
+    }
+
+    var body: some View {
+        ForEach(items.indices, id: \.self) { index in
+            if index > 0 { Rectangle().fill(Color(wye: Wye.Palette.line)).frame(height: 1) }
+            row(items[index])
+        }
+    }
+}
+
+private struct KeyCap: View {
+    let key: String
+
+    init(_ key: String) { self.key = key }
+
+    var body: some View {
+        Text(key)
+            .font(.wye(Wye.TypeStyle.key))
+            .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+            .padding(.horizontal, Wye.Space.s1)
+            .frame(minWidth: 18, minHeight: 18)
+            .overlay(RoundedRectangle(cornerRadius: Wye.Radius.sm).strokeBorder(Color(wye: Wye.Palette.lineStrong)))
+    }
+}
+
+private func plural(_ count: Int, _ one: String, _ many: String) -> String {
+    "\(count) \(count == 1 ? one : many)"
+}
+
+extension Font {
+    static func wye(_ font: NSFont) -> Font { Font(font as CTFont) }
 }

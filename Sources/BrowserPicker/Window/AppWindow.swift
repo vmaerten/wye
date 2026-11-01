@@ -23,12 +23,14 @@ final class AppWindow: NSObject, NSWindowDelegate {
         } else {
             let view = WindowView(snapshot: Snapshot.load(journal: journal), model: model)
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 860, height: 560),
+                contentRect: NSRect(x: 0, y: 0, width: 680, height: 780),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false)
-            window.title = "browser-picker"
+            // The content carries the title; the bar keeps it for ⌘Tab and the Window menu.
+            window.title = "Wye"
+            window.titleVisibility = .hidden
             window.contentViewController = NSHostingController(rootView: view)
-            window.setContentSize(NSSize(width: 860, height: 560))
+            window.setContentSize(NSSize(width: 680, height: 780))
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
