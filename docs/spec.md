@@ -73,6 +73,10 @@ Changements :
 
 Le panneau prend le focus clavier sans activer l'app (`.nonactivatingPanel` + `canBecomeKey`). Il doit marcher quand le lien vient de Slack, Mail ou Notion, pas seulement du terminal.
 
+## Fenêtre de l'app
+
+Lancée directement (Spotlight, Finder, `open -a`), l'app ouvre une fenêtre en lecture seule : état (navigateur par défaut, accès aux profils, règles cassées, transformations actives), règles avec un testeur d'URL, profils détectés, raccourcis, journal. Elle ne modifie rien ; « Ouvrir rules.conf » ouvre le fichier dans l'éditeur.
+
 ## Bundle
 
 - `CFBundleURLTypes` `http`, `https` ; `CFBundleDocumentTypes` `public.html` (requis selon les apps étudiées pour apparaître dans la liste des navigateurs, à confirmer) ; `LSUIElement`.
@@ -110,4 +114,4 @@ Après installation et choix comme navigateur par défaut, via `open "<url>"` :
 
 ## Hors périmètre
 
-Réglages graphiques, éditeur de règles, mises à jour automatiques, routage selon l'app d'origine, profils Firefox, hooks, choix du navigateur par défaut (fait à la main), modifications de ~/dotfiles.
+Réglages modifiables depuis l'interface, éditeur de règles, mises à jour automatiques, routage selon l'app d'origine, profils Firefox, hooks, choix du navigateur par défaut (fait à la main), modifications de ~/dotfiles.
