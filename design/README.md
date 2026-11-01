@@ -61,6 +61,7 @@ L'app est native et sobre : elle emprunte tout à macOS et ne garde pour elle qu
 ### Typographie
 
 - La police système, SF Pro, sans fichier embarqué (licence Apple) : `--font-sans`, `--font-display` pour le titre, `--font-mono` (SF Mono) pour tout ce qui vient du fichier ou du web.
+- Site web seulement : les titres `h1` et `h2` en Big Shoulders Display 800, embarquée par Fontsource. Le texte, le code et le logotype restent en police système ; l'app n'utilise jamais cette police.
 - Échelle macOS : `title` (22/28, une fois par fenêtre), `headline` (13/16 gras : nom d'une cible), `body` (13/16), `secondary` (11/14 en `ink-muted`), `section` (11/14 gras, intitulé de groupe).
 - `url` (mono 12/16) pour les URLs, globs, cibles de règle et lignes de journal ; `key` (mono 11/14) dans les KeyCaps.
 - Dans l'en-tête du popup, l'hôte en gras `ink`, le chemin en `ink-muted` : l'œil lit d'abord où l'on va.
