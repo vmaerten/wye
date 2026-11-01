@@ -12,7 +12,7 @@ final class Popup {
     }
 
     private static let groupingDelay: Duration = .milliseconds(150)
-    private static let width: CGFloat = 320
+    private static let width = Wye.Picker.width
 
     private let launcher: Launcher
     private let journal: Journal
@@ -25,7 +25,7 @@ final class Popup {
     private var selected = 0 {
         didSet { for (index, row) in rows.enumerated() { row.isSelected = index == selected } }
     }
-    private var footer: NSTextField?
+    private var footerLabels: [(NSEvent.ModifierFlags, NSTextField)] = []
     private var keyMonitor: Any?
     private var flagsMonitor: Any?
     private var clickMonitor: Any?
@@ -124,13 +124,12 @@ final class Popup {
         return true
     }
 
+    /// The held modifier's hint stands out: the next pick will use it.
     private func updateFooter(_ modifiers: NSEvent.ModifierFlags) {
-        footer?.stringValue = if modifiers.contains(.shift) {
-            "⇧  Fenêtre de navigation privée"
-        } else if modifiers.contains(.option) {
-            "⌥  En arrière-plan : l'app d'origine reste devant"
-        } else {
-            "↩ ouvrir    ⇧ privé    ⌥ arrière-plan    ⌘C copier    esc"
+        for (flag, label) in footerLabels {
+            let held = modifiers.contains(flag)
+            label.textColor = held ? Wye.Palette.ink : Wye.Palette.inkMuted
+            label.font = held ? .systemFont(ofSize: 11, weight: .semibold) : Wye.TypeStyle.secondary
         }
     }
 
@@ -200,7 +199,7 @@ final class Popup {
         resignObserver.map(NotificationCenter.default.removeObserver)
         keyMonitor = nil
         flagsMonitor = nil
-        footer = nil
+        footerLabels = []
         clickMonitor = nil
         resignObserver = nil
         panel?.orderOut(nil)
@@ -218,49 +217,40 @@ final class Popup {
         }
         selected = rows.indices.contains(selected) && panel != nil ? selected : request.choices.preselected
 
+        // The banner sits between the header and the list, never below it.
         var views: [NSView] = [header(for: request.urls)]
         if let rule = request.unknownRule {
-            views.append(banner(
-                title: "Profil « \(rule.target) » introuvable",
-                detail: "Ligne \(rule.line) des règles : \(rule.pattern)  \(rule.target)"))
+            views.append(BannerView(
+                symbol: "exclamationmark.triangle.fill",
+                text: ["Règle ", rule.pattern, " → cible ", rule.target, " introuvable"]))
         }
         for browser in request.choices.denied {
-            views.append(banner(
-                title: "macOS bloque la lecture des profils \(browser.name)",
-                detail: "Autoriser dans Réglages Système › Confidentialité et sécurité › Accès complet au disque."))
+            views.append(BannerView(
+                symbol: "lock.fill", text: ["Lecture des profils \(browser.name) refusée"],
+                action: ("Ouvrir Accès complet au disque", { [weak self] in
+                    SystemSettings.openFullDiskAccess()
+                    self?.cancel("privacy settings opened")
+                })))
         }
-        let beforeRows = views.last!
-        let separator = NSBox()
-        separator.boxType = .separator
-        let footerSeparator = NSBox()
-        footerSeparator.boxType = .separator
-        let footer = NSTextField(labelWithString: "")
-        footer.font = .systemFont(ofSize: 11)
-        footer.textColor = .secondaryLabelColor
-        self.footer = footer
-        updateFooter(NSEvent.modifierFlags)
-        views += [separator] + rows as [NSView] + [footerSeparator, padded(footer)]
+        views += [list(), footer()]
 
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .centerX
-        stack.spacing = 2
-        stack.edgeInsets = NSEdgeInsets(top: 10, left: 8, bottom: 8, right: 8)
-        stack.setCustomSpacing(8, after: beforeRows)
-        stack.setCustomSpacing(6, after: separator)
-        stack.setCustomSpacing(6, after: rows.last ?? separator)
-        stack.setCustomSpacing(6, after: footerSeparator)
+        stack.spacing = Wye.Space.s2
+        let inset = Wye.Space.s2
+        stack.edgeInsets = NSEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
         for view in views {
-            view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -16).isActive = true
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -2 * inset).isActive = true
         }
 
         let background = NSVisualEffectView()
         background.material = .popover
         background.state = .active
         background.blendingMode = .behindWindow
-        background.maskImage = Self.roundedMask(radius: 12)
+        background.maskImage = Self.roundedMask(radius: Wye.Radius.lg)
         background.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: background.leadingAnchor),
@@ -271,48 +261,91 @@ final class Popup {
         return background
     }
 
+    /// One URL: the host in bold, the rest dimmed, so the eye reads where the
+    /// link goes first. Several: their count, since one pick opens them all.
     private func header(for urls: [URL]) -> NSView {
-        func label(_ text: String, bold: Bool = false) -> NSTextField {
-            let field = NSTextField(labelWithString: text)
-            field.font = .systemFont(ofSize: 11, weight: bold ? .semibold : .regular)
-            field.textColor = bold ? .labelColor : .secondaryLabelColor
-            field.lineBreakMode = .byTruncatingMiddle
-            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            return field
+        let field: NSTextField
+        if urls.count > 1 {
+            field = NSTextField(labelWithString: "\(urls.count) liens")
+            field.font = Wye.TypeStyle.headline
+            field.textColor = Wye.Palette.ink
+        } else {
+            let text = urls[0].absoluteString.replacingOccurrences(of: "^https?://", with: "", options: .regularExpression)
+            let hostEnd = text.firstIndex(of: "/") ?? text.endIndex
+            let truncating = NSMutableParagraphStyle()
+            truncating.lineBreakMode = .byTruncatingTail
+            let value = NSMutableAttributedString(string: String(text[..<hostEnd]), attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold),
+                .foregroundColor: Wye.Palette.ink,
+            ])
+            value.append(NSAttributedString(string: String(text[hostEnd...]), attributes: [
+                .font: Wye.TypeStyle.url,
+                .foregroundColor: Wye.Palette.inkMuted,
+            ]))
+            value.addAttribute(.paragraphStyle, value: truncating, range: NSRange(location: 0, length: value.length))
+            field = NSTextField(labelWithAttributedString: value)
         }
-        let withoutScheme = urls.map { $0.absoluteString.replacingOccurrences(of: "^https?://", with: "", options: .regularExpression) }
-        guard urls.count > 1 else { return padded(label(withoutScheme[0])) }
-
-        let shown = withoutScheme.prefix(3).map { label($0) }
-        let more = urls.count > 3 ? [label("et \(urls.count - 3) autres")] : []
-        let stack = NSStackView(views: [label("\(urls.count) liens, un seul choix pour tous", bold: true)] + shown + more)
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 2
-        return padded(stack)
-    }
-
-    private func banner(title: String, detail: String) -> NSView {
-        let titleField = NSTextField(labelWithString: title)
-        titleField.font = .systemFont(ofSize: 12, weight: .semibold)
-        let detailField = NSTextField(wrappingLabelWithString: detail)
-        detailField.font = .systemFont(ofSize: 11)
-        detailField.textColor = .secondaryLabelColor
-        detailField.preferredMaxLayoutWidth = Self.width - 40
-        let stack = NSStackView(views: [titleField, detailField])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 2
-        stack.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
-        stack.wantsLayer = true
-        stack.layer?.cornerRadius = 8
-        stack.layer?.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.16).cgColor
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let stack = NSStackView(views: [field])
+        stack.edgeInsets = NSEdgeInsets(top: Wye.Space.s1, left: Wye.Space.s2, bottom: 0, right: Wye.Space.s2)
         return stack
     }
 
-    private func padded(_ view: NSView) -> NSView {
-        let stack = NSStackView(views: [view])
-        stack.edgeInsets = NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+    /// The rows, with a rule between profiles and browsers without profiles.
+    private func list() -> NSView {
+        guard let request else { return NSView() }
+        var views: [NSView] = []
+        var previousIsProfile = false
+        for (row, target) in zip(rows, request.choices.targets) {
+            let isProfile = if case .profile = target { true } else { false }
+            if previousIsProfile && !isProfile {
+                let line = LineView()
+                let inset = NSStackView(views: [line])
+                inset.edgeInsets = NSEdgeInsets(top: 2, left: Wye.Space.s2, bottom: 2, right: Wye.Space.s2)
+                views.append(inset)
+            }
+            previousIsProfile = isProfile
+            views.append(row)
+        }
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.spacing = 1
+        for view in views {
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        return stack
+    }
+
+    /// Only the modifiers that work, in a fixed order; `1` shows as `1`, never `⌘1`.
+    private func footer() -> NSView {
+        let hints: [(keys: [String], label: String, flag: NSEvent.ModifierFlags)] = [
+            (["⇧"], "privé", .shift),
+            (["⌥"], "arrière-plan", .option),
+            (["⌘", "C"], "copier", .command),
+            (["esc"], "annuler", []),
+        ]
+        footerLabels = []
+        let items = hints.map { hint -> NSView in
+            let label = NSTextField(labelWithString: hint.label)
+            label.font = Wye.TypeStyle.secondary
+            label.textColor = Wye.Palette.inkMuted
+            if !hint.flag.isEmpty { footerLabels.append((hint.flag, label)) }
+            let item = NSStackView(views: hint.keys.map { KeyCapView($0) } + [label])
+            item.spacing = Wye.Space.s1
+            return item
+        }
+        updateFooter(NSEvent.modifierFlags)
+        let row = NSStackView(views: items)
+        row.distribution = .equalSpacing
+        row.spacing = 2
+        row.edgeInsets = NSEdgeInsets(top: 0, left: Wye.Space.s1, bottom: 2, right: Wye.Space.s1)
+        let line = LineView()
+        let stack = NSStackView(views: [line, row])
+        stack.orientation = .vertical
+        stack.spacing = Wye.Space.s2
+        for view in [line, row] {
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
         return stack
     }
 
