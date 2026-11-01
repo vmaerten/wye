@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var launcher = Launcher(journal: journal)
     private let home = FileManager.default.homeDirectoryForCurrentUser
     private lazy var popup = Popup(launcher: launcher, journal: journal, home: home)
+    private lazy var window = AppWindow(journal: journal)
+    private var receivedLink = false
 
     // Registered before launch finishes: the URL that launched the app arrives
     // before applicationDidFinishLaunching. Each URL comes in its own event.
@@ -18,8 +20,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             andEventID: AEEventID(kAEGetURL))
     }
 
+    /// Launched by hand rather than by a link: show the window.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if !receivedLink {
+            window.show()
+        }
+    }
+
+    /// Launched again by hand while already running.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        window.show()
+        return false
+    }
+
     /// An HTML file opened with the app (declared only so macOS lists it as a browser).
     func application(_ application: NSApplication, open urls: [URL]) {
+        receivedLink = true
         for url in urls {
             journal.record("received \(url.absoluteString)")
             route(url)
@@ -27,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func handleGetURL(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
+        receivedLink = true
         guard let raw = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue else { return }
         journal.record("received \(raw)")
         guard let url = URL(string: raw) else {
