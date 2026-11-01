@@ -1,0 +1,33 @@
+version: '3'
+
+vars:
+  APP: dist/browser-picker.app
+  INSTALLED: '{{.HOME}}/Applications/browser-picker.app'
+  LSREGISTER: /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  VERSION:
+    sh: git describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//' || true
+  BUILD_NUMBER:
+    sh: git rev-list --count HEAD
+
+tasks:
+  build:
+    desc: Build the ad hoc signed app bundle in dist/
+    cmds:
+      - swift build -c release --product browser-picker
+      - rm -rf {{.APP}}
+      - mkdir -p {{.APP}}/Contents/MacOS
+      - cp "$(swift build -c release --show-bin-path)/browser-picker" {{.APP}}/Contents/MacOS/
+      - cp Resources/Info.plist {{.APP}}/Contents/
+      - plutil -replace CFBundleShortVersionString -string '{{.VERSION | default "0.0.0"}}' {{.APP}}/Contents/Info.plist
+      - plutil -replace CFBundleVersion -string '{{.BUILD_NUMBER}}' {{.APP}}/Contents/Info.plist
+      - codesign --force --sign - {{.APP}}
+
+  install:
+    desc: Build, then replace the app in ~/Applications and register it with LaunchServices
+    cmds:
+      - task: build
+      # The app stays resident; the next link relaunches the new build.
+      - pkill -x browser-picker || true
+      - rm -rf '{{.INSTALLED}}'
+      - cp -R {{.APP}} '{{.INSTALLED}}'
+      - '{{.LSREGISTER}} -f "{{.INSTALLED}}"'
