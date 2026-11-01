@@ -15,6 +15,11 @@ vars:
     sh: security find-certificate -c '{{.IDENTITY_NAME}}' >/dev/null 2>&1 && echo '{{.IDENTITY_NAME}}' || echo -
 
 tasks:
+  test:
+    desc: Run the unit tests
+    cmds:
+      - swift test
+
   build:
     desc: Build the signed app bundle in dist/
     cmds:
