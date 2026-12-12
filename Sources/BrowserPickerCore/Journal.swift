@@ -24,4 +24,10 @@ public struct Journal: Sendable {
         _ = try? handle.seekToEnd()
         try? handle.write(contentsOf: line)
     }
+
+    /// The last lines, most recent first.
+    public func recentLines(limit: Int) -> [String] {
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return [] }
+        return Array(text.split(separator: "\n").suffix(limit).reversed().map(String.init))
+    }
 }
