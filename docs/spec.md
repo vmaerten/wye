@@ -83,7 +83,7 @@ Lancée directement (Spotlight, Finder, `open -a`), l'app ouvre une fenêtre en 
 - URLs reçues par l'Apple Event `kAEGetURL`, plusieurs URLs possibles par événement.
 - L'app reste résidente. Si elle meurt, LaunchServices la relance au clic suivant.
 - Bundle id `fr.vmaerten.browser-picker`, définitif : macOS y associe le navigateur par défaut.
-- Build en une commande (Taskfile) : `swift build`, assemblage du `.app`, `codesign -s -`, installation dans `~/Applications`, `lsregister -f`.
+- Build en une commande (Taskfile) : `swift build`, assemblage du `.app`, `codesign` avec l'identité auto-signée `browser-picker local signing` (créée une fois par `task identity`, ad hoc à défaut : macOS oublierait sinon les permissions accordées), installation dans `~/Applications`, `lsregister -f`.
 - Distribution : cask `browser-picker` dans `vmaerten/homebrew-tap`, mis à jour par la release d'un tag `vX.Y.Z`, sur le modèle de diffdesk (signature ad hoc, quarantaine retirée par le cask, pas de notarisation).
 
 ## Résilience
