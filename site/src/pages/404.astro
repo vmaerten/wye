@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import Mark from "../components/Mark.astro";
+---
+
+<Base title="Wye · Page not found" description="This page does not exist.">
+  <main id="main" class="wrap lost">
+    <Mark height={64} />
+    <h1>Off the track.</h1>
+    <p class="soft">This page does not exist.</p>
+    <a href="/">Back to Wye</a>
+  </main>
+</Base>
+
+<style>
+  .lost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding-top: 120px;
+    padding-bottom: 120px;
+  }
+</style>

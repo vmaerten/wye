@@ -1,0 +1,21 @@
+---
+interface Props {
+  height: number;
+  class?: string;
+}
+const { height, class: className } = Astro.props;
+const width = Math.round((height * 416) / 662);
+---
+
+<svg
+  viewBox="304 194 416 662"
+  width={width}
+  height={height}
+  aria-hidden="true"
+  class={className}
+>
+  <g fill="none" stroke-width="84" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M512 600 C512 480 360 470 360 340 V250" stroke="#454b53"></path>
+    <path d="M512 800 V600 C512 480 664 470 664 340 V250" stroke="#3ccfa8"></path>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+---
+import Avatar from "./Avatar.astro";
+import KeyCap from "./KeyCap.astro";
+
+export interface Target {
+  name: string;
+  detail: string;
+  color?: string;
+  kind?: "profile" | "browser";
+}
+
+interface Props {
+  url: string;
+  targets: Target[];
+  selected: number;
+  label: string;
+}
+const { url, targets, selected, label } = Astro.props;
+const bare = url.replace(/^[a-z]+:\/\//i, "");
+const slash = bare.indexOf("/");
+const host = slash < 0 ? bare : bare.slice(0, slash);
+const path = slash < 0 ? "" : bare.slice(slash);
+const firstBrowser = targets.findIndex((t) => t.kind === "browser");
+---
+
+<div class="wy-picker" role="img" aria-label={label} lang="fr">
+  <div class="wy-picker-head">
+    <div class="wy-picker-url">
+      <span class="wy-picker-host">{host}</span><span class="wy-picker-path">{path}</span>
+    </div>
+  </div>
+  <div class="wy-picker-list">
+    {
+      targets.map((t, i) => (
+        <>
+          {i === firstBrowser && i > 0 && <div class="wy-picker-sep" />}
+          <div class:list={["wy-target", { "wy-target-selected": i === selected }]}>
+            <Avatar name={t.name} color={t.color} kind={t.kind} />
+            <div class="wy-target-text">
+              <span class="wy-target-name">{t.name}</span>
+              <span class="wy-target-detail">{t.detail}</span>
+            </div>
+            <KeyCap onAccent={i === selected}>{i + 1}</KeyCap>
+          </div>
+        </>
+      ))
+    }
+  </div>
+  <div class="wy-picker-foot">
+    <span><KeyCap>⇧</KeyCap>privé</span>
+    <span><KeyCap>⌥</KeyCap>arrière-plan</span>
+    <span><span class="wy-keys"><KeyCap>⌘</KeyCap><KeyCap>C</KeyCap></span>copier</span>
+    <span><KeyCap>esc</KeyCap>annuler</span>
+  </div>
+</div>

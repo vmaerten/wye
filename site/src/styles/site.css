@@ -1,0 +1,123 @@
+/* Site layout on top of the Wye tokens. Titles use Newsreader, the website's only departure from the system font. */
+:root {
+  --font-site-display: "Newsreader", Georgia, serif;
+  --bg: var(--graphite);
+  --bg-band: #17191d;
+  --bg-code: #15171a;
+  --rule: #2c3036;
+  --text: var(--rail);
+  --text-soft: #c9c6be;
+  --text-muted: #9fa3a9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--signal-lamp);
+  text-decoration: none;
+}
+a:hover {
+  color: #7fe3c8;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-site-display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+h1 {
+  font-size: clamp(44px, 5.4vw, 72px);
+  line-height: 1.04;
+}
+h2 {
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.1;
+}
+h3,
+p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--rail);
+  color: var(--graphite);
+}
+.skip:focus {
+  top: 12px;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.band {
+  background: var(--bg-band);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+.soft {
+  color: var(--text-soft);
+}
+
+@media (max-width: 860px) {
+  .wrap {
+    padding: 0 16px;
+  }
+}
+
+/* The popup is 340 px wide in the app; let it shrink on narrow phones rather than scroll the page. */
+@media (max-width: 380px) {
+  .wy-picker {
+    width: 100%;
+  }
+  .wy-picker-foot {
+    flex-wrap: wrap;
+  }
+}

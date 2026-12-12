@@ -1,0 +1,8 @@
+---
+interface Props {
+  onAccent?: boolean;
+}
+const { onAccent = false } = Astro.props;
+---
+
+<kbd class:list={["wy-key", { "wy-key-on-accent": onAccent }]}><slot /></kbd>

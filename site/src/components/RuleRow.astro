@@ -1,0 +1,32 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  line: number;
+  glob?: string;
+  target?: string;
+  setting?: string;
+  match?: boolean;
+}
+const { line, glob, target, setting, match = false } = Astro.props;
+---
+
+{
+  setting ? (
+    <div class="wy-rule wy-rule-setting">
+      <span class="wy-rule-line">{line}</span>
+      <span class="wy-rule-glob">{setting}</span>
+      <span />
+    </div>
+  ) : (
+    <div class:list={["wy-rule", { "wy-rule-match": match }]}>
+      <span class="wy-rule-line">{line}</span>
+      <span class="wy-rule-glob">{glob}</span>
+      <span class="wy-rule-target">
+        <span class="wy-rule-arrow" aria-hidden="true">→</span>
+        {target}
+        {match && <Icon name="ok" size={12} />}
+      </span>
+    </div>
+  )
+}

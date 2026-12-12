@@ -1,0 +1,26 @@
+---
+// Web stand-ins for the SF Symbols the app uses.
+interface Props {
+  name: "ok" | "error" | "route";
+  size?: number;
+}
+const { name, size = 14 } = Astro.props;
+const paths = {
+  ok: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm3.2 4.6-3.9 4.6a.75.75 0 0 1-1.1.04L4.4 8.9a.75.75 0 1 1 1.06-1.06l1.25 1.25 3.35-3.95a.75.75 0 1 1 1.14.96Z",
+  error:
+    "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm2.53 3.97a.75.75 0 0 1 0 1.06L9.06 8l1.47 1.47a.75.75 0 1 1-1.06 1.06L8 9.06l-1.47 1.47a.75.75 0 0 1-1.06-1.06L6.94 8 5.47 6.53a.75.75 0 0 1 1.06-1.06L8 6.94l1.47-1.47a.75.75 0 0 1 1.06 0Z",
+  route: "M5 2.5v4.2c0 .9.4 1.7 1.1 2.3L8 10.6V14h0M11 2.5v4.2c0 .9-.4 1.7-1.1 2.3L8 10.6",
+};
+---
+
+{
+  name === "route" ? (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d={paths.route} />
+    </svg>
+  ) : (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+      <path d={paths[name]} fill-rule="evenodd" />
+    </svg>
+  )
+}

@@ -1,0 +1,11 @@
+---
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<section lang="fr">
+  <h3 class="wy-section">{title}</h3>
+  <div class="wy-group"><slot /></div>
+</section>

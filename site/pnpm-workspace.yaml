@@ -1,0 +1,4 @@
+allowBuilds:
+  sharp: false
+  # Pulled in by cf; the static deploy never runs it.
+  workerd: false
