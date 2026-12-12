@@ -11,6 +11,7 @@ cask "wye" do
   depends_on macos: :sequoia
 
   app "Wye.app"
+  binary "#{appdir}/Wye.app/Contents/MacOS/wye"
 
   # Self-signed, not notarised: without this, Gatekeeper blocks the first launch.
   postflight_steps do
