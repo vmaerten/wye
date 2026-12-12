@@ -16,6 +16,12 @@ public struct Problem: Sendable, Equatable, CustomStringConvertible {
     }
 }
 
+/// A target left out of the popup, from `@hide <target>`.
+public struct HiddenTarget: Sendable, Equatable {
+    public let line: Int
+    public let target: String
+}
+
 public struct Rule: Sendable, Equatable {
     public let line: Int
     public let pattern: String
@@ -34,6 +40,7 @@ public struct RuleFile: Sendable, Equatable {
     public var rules: [Rule] = []
     public var settings: Set<Setting> = []
     public var shortcuts = Shortcuts()
+    public var hidden: [HiddenTarget] = []
     /// Lines that were ignored, and why; never fatal.
     public var problems: [Problem] = []
     /// The file that was read, if any.
@@ -72,6 +79,15 @@ public struct RuleFile: Sendable, Equatable {
             let line = raw.trimmingCharacters(in: .whitespaces)
             let number = index + 1
             if line.isEmpty || line.hasPrefix("#") { continue }
+            if line.hasPrefix("@hide ") || line == "@hide" {
+                let target = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                if target.isEmpty {
+                    file.problems.append(Problem(line: number, "@hide attend une cible"))
+                } else {
+                    file.hidden.append(HiddenTarget(line: number, target: target))
+                }
+                continue
+            }
             if line.hasPrefix("@key ") || line == "@key" {
                 if let problem = file.shortcuts.apply(String(line.dropFirst(4)), line: number) {
                     file.problems.append(Problem(line: number, problem))
@@ -152,6 +168,15 @@ extension RuleFile {
             .map { Problem(line: $0.line, "cible « \($0.target) » introuvable\(hint)") }
         let keys = shortcuts.targetKeys.filter { catalog.resolve($0.target) == nil }
             .map { Problem(line: $0.line, "@key : cible « \($0.target) » introuvable\(hint)") }
-        return (problems + targets + keys).sorted { ($0.line ?? 0) < ($1.line ?? 0) }
+        let hidden = hidden.filter { catalog.resolve($0.target) == nil }
+            .map { Problem(line: $0.line, "@hide : cible « \($0.target) » introuvable\(hint)") }
+        return (problems + targets + keys + hidden).sorted { ($0.line ?? 0) < ($1.line ?? 0) }
+    }
+}
+
+extension RuleFile {
+    /// What the popup offers, without the `@hide` targets.
+    public func choices(catalog: Catalog) -> Choices {
+        catalog.choices(hiding: hidden.compactMap { catalog.resolve($0.target) })
     }
 }

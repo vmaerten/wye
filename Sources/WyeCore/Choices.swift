@@ -11,18 +11,27 @@ public struct Choices: Sendable, Equatable {
 }
 
 extension Catalog {
-    public var choices: Choices {
+    public var choices: Choices { choices(hiding: []) }
+
+    /// Leaves out the hidden targets; a hidden browser hides all its profiles.
+    public func choices(hiding hidden: [Target]) -> Choices {
+        func isHidden(_ target: Target) -> Bool {
+            hidden.contains(target) || hidden.contains(.browser(target.browser))
+        }
         var profiles: [(target: Target, lastActive: Date?)] = []
         var browsers: [Target] = []
         var denied: [Browser] = []
         for entry in entries {
             switch entry.profiles {
             case .loaded(let list) where !list.isEmpty:
-                profiles += list.map { (.profile(entry.browser, $0), $0.lastActive) }
+                profiles += list.map { (Target.profile(entry.browser, $0), $0.lastActive) }
+                    .filter { !isHidden($0.target) }
             case .denied:
+                guard !isHidden(.browser(entry.browser)) else { continue }
                 denied.append(entry.browser)
                 browsers.append(.browser(entry.browser))
             default:
+                guard !isHidden(.browser(entry.browser)) else { continue }
                 browsers.append(.browser(entry.browser))
             }
         }

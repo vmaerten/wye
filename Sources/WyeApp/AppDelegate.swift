@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if rules.shortcuts.forcesPopup(Modifiers(NSEvent.modifierFlags)) {
             journal.record("modifier held: popup forced")
-            popup.ask(url, unknownRule: nil, catalog: catalog, shortcuts: rules.shortcuts)
+            popup.ask(url, unknownRule: nil, rules: rules, catalog: catalog)
             return
         }
 
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 journal.record("no rule")
             }
-            popup.ask(url, unknownRule: unknownTarget, catalog: catalog, shortcuts: rules.shortcuts)
+            popup.ask(url, unknownRule: unknownTarget, rules: rules, catalog: catalog)
         }
     }
 }

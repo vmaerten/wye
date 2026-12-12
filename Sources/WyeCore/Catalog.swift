@@ -5,6 +5,12 @@ public enum Target: Sendable, Equatable, CustomStringConvertible {
     case profile(Browser, Profile)
     case browser(Browser)
 
+    public var browser: Browser {
+        switch self {
+        case .profile(let browser, _), .browser(let browser): browser
+        }
+    }
+
     public var description: String {
         switch self {
         case .profile(let browser, let profile): "\(browser.name):\(profile.name) (\(profile.directory))"

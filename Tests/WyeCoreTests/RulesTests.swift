@@ -82,11 +82,15 @@ struct RulesTests {
             github.com/*  Gone
             @nope
             github.com/acme/*  Pro
+            @hide Firefox
+            @hide
             """)
         #expect(file.check(catalog: catalog).map(\.description) == [
             "ligne 1 : @key : cible « Nobody » introuvable",
             "ligne 2 : cible « Gone » introuvable",
             "ligne 3 : réglage inconnu @nope",
+            "ligne 5 : @hide : cible « Firefox » introuvable",
+            "ligne 6 : @hide attend une cible",
         ])
         let unreadable = Catalog(entries: [.init(browser: chrome, profiles: .denied)])
         #expect(RuleFile.parse("x  Pro").check(catalog: unreadable)
