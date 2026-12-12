@@ -69,7 +69,7 @@ Changements :
 - `⌘C` copie l'URL et ferme.
 - `⇧` + choix : fenêtre de navigation privée (`--incognito`, `--inprivate`, `--private-window` selon le navigateur).
 - `⌥` + choix : ouverture en arrière-plan, le focus reste sur l'app d'origine.
-- Une touche maintenue au moment du clic sur le lien force le popup, même si une règle correspond.
+- `fn`, `⇧` ou `⌘⌥` maintenu au moment du clic sur le lien force le popup, même si une règle correspond. `fn` est loin de `⌘` sur un clavier complet ; dans un terminal le clic se fait avec `⌘`, et Rex garde `⌘⇧`+clic pour son aperçu, d'où `⌘⌥`. `⌥` seul est exclu : dans Slack, `⌥`+clic marque un message comme non lu.
 
 Le panneau prend le focus clavier sans activer l'app (`.nonactivatingPanel` + `canBecomeKey`). Il doit marcher quand le lien vient de Slack, Mail ou Notion, pas seulement du terminal.
 
