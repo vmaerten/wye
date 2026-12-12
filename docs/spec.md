@@ -84,7 +84,7 @@ Lancée directement (Spotlight, Finder, `open -a`), l'app ouvre une fenêtre en 
 - L'app reste résidente. Si elle meurt, LaunchServices la relance au clic suivant.
 - Bundle id `fr.vmaerten.wye`, définitif : macOS y associe le navigateur par défaut.
 - Build en une commande (Taskfile) : `swift build`, assemblage du `.app`, `codesign` avec l'identité auto-signée `wye local signing` (créée une fois par `task identity`, ad hoc à défaut : macOS oublierait sinon les permissions accordées), installation dans `~/Applications`, `lsregister -f`.
-- Distribution : cask `wye` dans `vmaerten/homebrew-tap`, mis à jour par la release d'un tag `vX.Y.Z`, sur le modèle de diffdesk (signature ad hoc, quarantaine retirée par le cask, pas de notarisation).
+- Distribution : cask `wye` dans `vmaerten/homebrew-tap`, mis à jour par la release d'un tag `vX.Y.Z`, sur le modèle de diffdesk (quarantaine retirée par le cask, pas de notarisation). La CI signe avec la même identité auto-signée que les builds locaux, gardée en secret : macOS garde les permissions d'une version à l'autre.
 
 ## Résilience
 
