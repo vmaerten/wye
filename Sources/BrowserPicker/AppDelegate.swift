@@ -49,9 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             journal.record("cleaned into \(url.absoluteString)")
         }
 
-        // fn held while clicking the link skips the rules, as in Velja.
-        if NSEvent.modifierFlags.contains(.function) {
-            journal.record("fn held: popup forced")
+        // fn (as in Velja) or ⇧ held while clicking the link skips the rules.
+        // ⇧ because ⌘-click opens links in a terminal, and fn can sit far from ⌘.
+        if !NSEvent.modifierFlags.intersection([.function, .shift]).isEmpty {
+            journal.record("fn or shift held: popup forced")
             popup.ask(url, unknownRule: nil, catalog: catalog)
             return
         }
