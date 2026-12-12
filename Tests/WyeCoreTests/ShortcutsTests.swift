@@ -33,7 +33,7 @@ struct ShortcutsTests {
     @Test func oneModifierForBothFallsBackToTheDefaults() {
         let file = parse("# keys\n@key private option")
         #expect(file.shortcuts.privateWindow == .shift && file.shortcuts.background == .option)
-        #expect(file.problems == ["line 2: ⌥ cannot both open a private window and in the background"])
+        #expect(file.problems == [Problem(line: 2, "⌥ ne peut pas ouvrir à la fois en navigation privée et en arrière-plan")])
     }
 
     @Test func badOrClashingKeysAreReportedAndIgnored() {
@@ -53,7 +53,7 @@ struct ShortcutsTests {
             return expected
         }())
         #expect(file.problems.count == 5)
-        #expect(file.problems.first == "line 2: o already picks Pro (line 1)")
+        #expect(file.problems.first == Problem(line: 2, "o choisit déjà « Pro » (ligne 1)"))
     }
 
     @Test func lettersFollowTheTargetsThePopupLists() {

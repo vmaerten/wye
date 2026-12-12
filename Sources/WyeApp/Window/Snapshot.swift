@@ -23,10 +23,6 @@ struct Snapshot {
             journalLines: journal.recentLines(limit: 200))
     }
 
-    var unknownTargetRules: [Rule] {
-        rules.rules.filter { catalog.resolve($0.target) == nil }
-    }
-
     var deniedBrowsers: [Browser] {
         catalog.entries.filter { $0.profiles == .denied }.map(\.browser)
     }

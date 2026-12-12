@@ -1,5 +1,21 @@
 import Foundation
 
+/// Why a line of the rules file is ignored or cannot work.
+public struct Problem: Sendable, Equatable, CustomStringConvertible {
+    /// Nil when the whole file is at fault.
+    public let line: Int?
+    public let message: String
+
+    public init(line: Int?, _ message: String) {
+        self.line = line
+        self.message = message
+    }
+
+    public var description: String {
+        line.map { "ligne \($0) : \(message)" } ?? message
+    }
+}
+
 public struct Rule: Sendable, Equatable {
     public let line: Int
     public let pattern: String
@@ -19,11 +35,11 @@ public struct RuleFile: Sendable, Equatable {
     public var settings: Set<Setting> = []
     public var shortcuts = Shortcuts()
     /// Lines that were ignored, and why; never fatal.
-    public var problems: [String] = []
+    public var problems: [Problem] = []
     /// The file that was read, if any.
     public var source: URL?
 
-    public init(rules: [Rule] = [], settings: Set<Setting> = [], problems: [String] = [], source: URL? = nil) {
+    public init(rules: [Rule] = [], settings: Set<Setting> = [], problems: [Problem] = [], source: URL? = nil) {
         self.rules = rules
         self.settings = settings
         self.problems = problems
@@ -42,7 +58,7 @@ public struct RuleFile: Sendable, Equatable {
             return RuleFile()
         }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return RuleFile(problems: ["\(url.path) could not be read"], source: url)
+            return RuleFile(problems: [Problem(line: nil, "fichier illisible")], source: url)
         }
         var file = parse(text)
         file.source = url
@@ -58,7 +74,7 @@ public struct RuleFile: Sendable, Equatable {
             if line.isEmpty || line.hasPrefix("#") { continue }
             if line.hasPrefix("@key ") || line == "@key" {
                 if let problem = file.shortcuts.apply(String(line.dropFirst(4)), line: number) {
-                    file.problems.append("line \(number): \(problem)")
+                    file.problems.append(Problem(line: number, problem))
                 } else if let action = line.split(whereSeparator: \.isWhitespace).dropFirst().first,
                           action == "private" || action == "background" {
                     modifierLines.append(number)
@@ -69,12 +85,12 @@ public struct RuleFile: Sendable, Equatable {
                 if let setting = Setting(rawValue: String(line.dropFirst())) {
                     file.settings.insert(setting)
                 } else {
-                    file.problems.append("line \(number): unknown setting \(line)")
+                    file.problems.append(Problem(line: number, "réglage inconnu \(line)"))
                 }
                 continue
             }
             guard let space = line.firstIndex(where: \.isWhitespace) else {
-                file.problems.append("line \(number): no target after \(line)")
+                file.problems.append(Problem(line: number, "pas de cible après \(line)"))
                 continue
             }
             let target = line[space...].trimmingCharacters(in: .whitespaces)
@@ -83,7 +99,8 @@ public struct RuleFile: Sendable, Equatable {
         // Checked at the end so that the two can be swapped in either order.
         if file.shortcuts.privateWindow == file.shortcuts.background {
             let symbol = file.shortcuts.privateWindow.symbols.joined()
-            file.problems.append("line \(modifierLines.max() ?? 0): \(symbol) cannot both open a private window and in the background")
+            file.problems.append(Problem(
+                line: modifierLines.max(), "\(symbol) ne peut pas ouvrir à la fois en navigation privée et en arrière-plan"))
             file.shortcuts.privateWindow = Shortcuts().privateWindow
             file.shortcuts.background = Shortcuts().background
         }
@@ -121,5 +138,20 @@ extension RuleFile {
         guard let rule = firstMatch(for: url) else { return .ask(unknownTarget: nil) }
         guard let target = catalog.resolve(rule.target) else { return .ask(unknownTarget: rule) }
         return .open(target, rule: rule)
+    }
+}
+
+extension RuleFile {
+    /// Everything that keeps a line from working: the reading problems, then
+    /// targets the catalog does not know, by line.
+    public func check(catalog: Catalog) -> [Problem] {
+        // Unreadable profiles make every profile name look unknown.
+        let denied = catalog.entries.filter { $0.profiles == .denied }.map(\.browser.name)
+        let hint = denied.isEmpty ? "" : " (profils de \(denied.joined(separator: ", ")) illisibles)"
+        let targets = rules.filter { catalog.resolve($0.target) == nil }
+            .map { Problem(line: $0.line, "cible « \($0.target) » introuvable\(hint)") }
+        let keys = shortcuts.targetKeys.filter { catalog.resolve($0.target) == nil }
+            .map { Problem(line: $0.line, "@key : cible « \($0.target) » introuvable\(hint)") }
+        return (problems + targets + keys).sorted { ($0.line ?? 0) < ($1.line ?? 0) }
     }
 }

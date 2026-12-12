@@ -76,6 +76,23 @@ struct RulesTests {
         #expect(file.problems.count == 2)
     }
 
+    @Test func checkListsEveryLineThatCannotWork() {
+        let file = RuleFile.parse("""
+            @key Nobody n
+            github.com/*  Gone
+            @nope
+            github.com/acme/*  Pro
+            """)
+        #expect(file.check(catalog: catalog).map(\.description) == [
+            "ligne 1 : @key : cible « Nobody » introuvable",
+            "ligne 2 : cible « Gone » introuvable",
+            "ligne 3 : réglage inconnu @nope",
+        ])
+        let unreadable = Catalog(entries: [.init(browser: chrome, profiles: .denied)])
+        #expect(RuleFile.parse("x  Pro").check(catalog: unreadable)
+            == [Problem(line: 1, "cible « Pro » introuvable (profils de Chrome illisibles)")])
+    }
+
     @Test func targetIsTheRestOfTheLine() {
         #expect(opened("side.dev/*\t  Side Project  ", "https://side.dev/x") == "Chrome:Profile 3")
     }

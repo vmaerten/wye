@@ -104,11 +104,11 @@ private struct StatusList: View {
         guard snapshot.rules.source != nil else {
             return StatusItem(state: .off, label: "Règles", detail: "Aucun fichier : le popup s'ouvrira pour chaque lien")
         }
-        let broken = snapshot.unknownTargetRules.count + snapshot.rules.problems.count
+        let broken = snapshot.rules.check(catalog: snapshot.catalog).count
         let total = snapshot.rules.rules.count + snapshot.rules.problems.count
         if broken > 0 {
             return StatusItem(state: .error, label: "Règles",
-                              detail: "\(plural(broken, "règle cassée", "règles cassées")) sur \(total)")
+                              detail: plural(broken, "ligne en erreur", "lignes en erreur"))
         }
         return StatusItem(state: .ok, label: "Règles",
                           detail: total == 1 ? "1 règle valide" : "\(total) règles, toutes valides")
@@ -273,7 +273,7 @@ private struct RulesSection: View {
             AnyView(RuleRow(rule: rule, matched: rule.line == matchedLine,
                             broken: snapshot.catalog.resolve(rule.target) == nil))
         } + snapshot.rules.problems.map { problem in
-            AnyView(Text(problem).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
+            AnyView(Text(problem.description).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
                 .padding(.vertical, 6).padding(.horizontal, Wye.Space.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(wye: Wye.Palette.dangerSoft)))

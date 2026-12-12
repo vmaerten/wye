@@ -86,7 +86,7 @@ extension Shortcuts {
     /// Reads `@key <action> <keys>`; returns why the line was ignored, if it was.
     mutating func apply(_ arguments: String, line: Int) -> String? {
         let words = arguments.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard words.count >= 2 else { return "@key needs an action or a target, then a key" }
+        guard words.count >= 2 else { return "@key attend une action ou une cible, puis une touche" }
         // Only force-popup takes several keys; a target's name may hold spaces.
         let name = words[0] == "force-popup" ? words[0] : words.dropLast().joined(separator: " ")
         let value = words.last!
@@ -94,30 +94,30 @@ extension Shortcuts {
         case "private", "background":
             guard let modifiers = Modifiers.parse(value), modifiers.rawValue.nonzeroBitCount == 1,
                   modifiers != .function else {
-                return "\(name) takes one of shift, ctrl, option, cmd, not \(value)"
+                return "\(name) attend une touche parmi shift, ctrl, option, cmd, pas \(value)"
             }
             if name == "private" { privateWindow = modifiers } else { background = modifiers }
         case "copy":
-            guard let combo = Self.combo(value) else { return "copy takes modifiers and a letter, such as cmd+c, not \(value)" }
+            guard let combo = Self.combo(value) else { return "copy attend des modificateurs et une lettre, comme cmd+c, pas \(value)" }
             if let taken = targetKeys.first(where: { $0.key == combo.key }), combo.modifiers.isEmpty {
-                return "\(combo.key) already picks \(taken.target)"
+                return "\(combo.key) choisit déjà « \(taken.target) »"
             }
             copy = combo
         case "force-popup":
             let combos = words.dropFirst().map { Modifiers.parse($0) }
             guard !combos.contains(where: { $0 == nil || $0!.isEmpty }) else {
-                return "force-popup takes modifiers, such as fn shift cmd+option"
+                return "force-popup attend des modificateurs, comme fn shift cmd+option"
             }
             forcePopup = combos.map { $0! }
         default:
             guard value.count == 1, let key = value.lowercased().first, key.isLetter, key.isASCII else {
-                return "the key for \(name) must be a letter, not \(value)"
+                return "la touche de « \(name) » doit être une lettre, pas \(value)"
             }
             if let taken = targetKeys.first(where: { $0.key == key }) {
-                return "\(key) already picks \(taken.target) (line \(taken.line))"
+                return "\(key) choisit déjà « \(taken.target) » (ligne \(taken.line))"
             }
             if copy.modifiers.isEmpty && copy.key == key {
-                return "\(key) already copies the link"
+                return "\(key) copie déjà le lien"
             }
             targetKeys.append(TargetKey(line: line, target: name, key: key))
         }
