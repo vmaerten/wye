@@ -134,7 +134,7 @@ private struct ProfilesCheck: View {
         case .denied:
             Check(ok: false, title: "Lecture des profils \(entry.browser.name) refusée",
                   detail: "macOS bloque son dossier de données : le popup ne propose que le navigateur.",
-                  action: ("Ouvrir Fichiers et dossiers…", SystemSettings.openFilesAndFolders))
+                  action: ("Ouvrir Accès complet au disque…", SystemSettings.openFullDiskAccess))
         case .none:
             Check(ok: true, title: "\(entry.browser.name) sans profil", detail: "Pas de Local State lisible : ouvert sans profil.")
         }
