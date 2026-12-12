@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 /// How a target is shown wherever it is listed: the popup and the window.
 enum TargetStyle {

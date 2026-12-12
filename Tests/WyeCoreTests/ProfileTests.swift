@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BrowserPickerCore
+@testable import WyeCore
 
 struct ProfileTests {
     let chrome = Browser.known.first { $0.name == "Chrome" }!

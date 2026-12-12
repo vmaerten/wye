@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 /// Everything the window shows, read once when it opens.
 struct Snapshot {

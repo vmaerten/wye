@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 import SwiftUI
 
 /// The read-only window shown when the app is launched without a link. It

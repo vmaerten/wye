@@ -29,9 +29,9 @@ public struct RuleFile: Sendable, Equatable {
         self.source = source
     }
 
-    /// `~/.config/browser-picker/rules.conf`, else the file the shell script used.
+    /// `~/.config/wye/rules.conf`, else the file the shell script used.
     public static func candidates(home: URL) -> [URL] {
-        [home.appending(path: ".config/browser-picker/rules.conf"),
+        [home.appending(path: ".config/wye/rules.conf"),
          home.appending(path: ".config/chrome-profiles.conf")]
     }
 

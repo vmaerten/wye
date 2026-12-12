@@ -19,7 +19,7 @@ Les profils sont relus à chaque lien. Pour chacun : dossier, `name`, `user_name
 
 ## Règles
 
-Fichier `~/.config/browser-picker/rules.conf` ; à défaut, `~/.config/chrome-profiles.conf`. Seule source de vérité, relue à chaque lien.
+Fichier `~/.config/wye/rules.conf` ; à défaut, `~/.config/chrome-profiles.conf`. Seule source de vérité, relue à chaque lien.
 
 ```
 # Réglages globaux
@@ -82,15 +82,15 @@ Lancée directement (Spotlight, Finder, `open -a`), l'app ouvre une fenêtre en 
 - `CFBundleURLTypes` `http`, `https` ; `CFBundleDocumentTypes` `public.html` (requis selon les apps étudiées pour apparaître dans la liste des navigateurs, à confirmer) ; `LSUIElement`.
 - URLs reçues par l'Apple Event `kAEGetURL`, plusieurs URLs possibles par événement.
 - L'app reste résidente. Si elle meurt, LaunchServices la relance au clic suivant.
-- Bundle id `fr.vmaerten.browser-picker`, définitif : macOS y associe le navigateur par défaut.
-- Build en une commande (Taskfile) : `swift build`, assemblage du `.app`, `codesign` avec l'identité auto-signée `browser-picker local signing` (créée une fois par `task identity`, ad hoc à défaut : macOS oublierait sinon les permissions accordées), installation dans `~/Applications`, `lsregister -f`.
-- Distribution : cask `browser-picker` dans `vmaerten/homebrew-tap`, mis à jour par la release d'un tag `vX.Y.Z`, sur le modèle de diffdesk (signature ad hoc, quarantaine retirée par le cask, pas de notarisation).
+- Bundle id `fr.vmaerten.wye`, définitif : macOS y associe le navigateur par défaut.
+- Build en une commande (Taskfile) : `swift build`, assemblage du `.app`, `codesign` avec l'identité auto-signée `wye local signing` (créée une fois par `task identity`, ad hoc à défaut : macOS oublierait sinon les permissions accordées), installation dans `~/Applications`, `lsregister -f`.
+- Distribution : cask `wye` dans `vmaerten/homebrew-tap`, mis à jour par la release d'un tag `vX.Y.Z`, sur le modèle de diffdesk (signature ad hoc, quarantaine retirée par le cask, pas de notarisation).
 
 ## Résilience
 
 - Ne jamais rouvrir une URL via `open` ni `NSWorkspace.open(url)` : l'app étant le navigateur par défaut, elle se rappellerait elle-même.
 - Toute erreur (profils illisibles, cible introuvable, échec de lancement) retombe sur Chrome sans profil, puis sur Safari. Le lien n'est jamais perdu.
-- Chaque URL reçue est écrite dans `~/Library/Logs/browser-picker.log` avant traitement : même un crash laisse une trace.
+- Chaque URL reçue est écrite dans `~/Library/Logs/wye.log` avant traitement : même un crash laisse une trace.
 - Lecture des données d'un navigateur refusée (`EPERM`, macOS 27) : le popup s'ouvre avec un bandeau qui mène à Confidentialité et sécurité → Accès complet au disque. L'autorisation « Données d'autres apps » que macOS propose n'a pas tenu sur macOS 27 avec une signature ad hoc ou auto-signée : à revoir avec une identité Developer ID. Jamais de repli silencieux sur un autre profil.
 - Une URL non http(s) ne devrait pas arriver ; si elle arrive, elle part vers l'app qui gère son schéma.
 

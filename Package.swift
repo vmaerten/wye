@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "browser-picker",
+    name: "wye",
     platforms: [.macOS(.v15)],
     products: [
-        .executable(name: "browser-picker", targets: ["BrowserPicker"]),
+        .executable(name: "wye", targets: ["WyeApp"]),
     ],
     targets: [
         // Everything testable without a UI: profiles, rules, URL transforms, journal.
-        .target(name: "BrowserPickerCore"),
-        .executableTarget(name: "BrowserPicker", dependencies: ["BrowserPickerCore"]),
-        .testTarget(name: "BrowserPickerCoreTests", dependencies: ["BrowserPickerCore"]),
+        .target(name: "WyeCore"),
+        .executableTarget(name: "WyeApp", dependencies: ["WyeCore"]),
+        .testTarget(name: "WyeCoreTests", dependencies: ["WyeCore"]),
     ]
 )

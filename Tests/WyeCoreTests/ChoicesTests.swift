@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BrowserPickerCore
+@testable import WyeCore
 
 struct ChoicesTests {
     func browser(_ name: String) -> Browser { Browser.known.first { $0.name == name }! }

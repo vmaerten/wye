@@ -1,4 +1,4 @@
-# browser-picker
+# Wye
 
 macOS default browser that opens each link in the right browser and profile: rules per URL, a keyboard popup when none matches.
 

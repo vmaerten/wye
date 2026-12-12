@@ -11,7 +11,7 @@ public struct Journal: Sendable {
 
     public static var defaultURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Logs/browser-picker.log")
+            .appending(path: "Library/Logs/wye.log")
     }
 
     public func record(_ message: String, at date: Date = Date()) {

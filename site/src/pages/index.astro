@@ -8,9 +8,9 @@ import Picker, { type Target } from "../components/Picker.astro";
 import RuleRow from "../components/RuleRow.astro";
 import UrlTester from "../components/UrlTester.astro";
 
-const repo = "https://github.com/vmaerten/browser-picker";
-const install = "brew install --cask vmaerten/tap/browser-picker";
-const rulesPath = "~/.config/browser-picker/rules.conf";
+const repo = "https://github.com/vmaerten/wye";
+const install = "brew install --cask vmaerten/tap/wye";
+const rulesPath = "~/.config/wye/rules.conf";
 
 const targets: Target[] = [
   { name: "Perso", detail: "me@gmail.com · Chrome", color: "#1a73e8" },
@@ -194,7 +194,7 @@ youtube.com/*           Perso
         </li>
         <li>
           <p class="strong">Write your first rule</p>
-          <code>mkdir -p ~/.config/browser-picker &amp;&amp; echo 'github.com/acme/* Pro' &gt;&gt; {rulesPath}</code>
+          <code>mkdir -p ~/.config/wye &amp;&amp; echo 'github.com/acme/* Pro' &gt;&gt; {rulesPath}</code>
         </li>
       </ol>
     </section>
