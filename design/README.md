@@ -210,7 +210,7 @@ Référence : `reference/urltester-light.png`, `reference/urltester-dark.png`
 
 Le champ où l'on colle une URL pour voir ce que Wye en ferait, sans rien ouvrir.
 
-**Fournir** : `value`, `onChange`, et `result` calculé par le même code que le vrai routage : `rewritten` si une transformation a changé l'URL, `line` + `rule` de la première règle qui correspond, `target` résolue (« Chrome · Ondorse ») ou rien (→ « le popup »).
+**Fournir** : `value`, `onChange`, et `result` calculé par le même code que le vrai routage : `rewritten` si une transformation a changé l'URL, `line` + `rule` de la première règle qui correspond, `target` résolue (« Chrome · Pro ») ou rien (→ « le popup »).
 
 - Trois étapes, toujours dans l'ordre du traitement : Réécrite, Règle, Ouvre.
 - Placé au-dessus de la liste des règles ; la règle trouvée y passe en `match`.

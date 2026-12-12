@@ -9,7 +9,7 @@ struct WindowView: View {
     /// SDK implements `@State` as a macro whose plugin ships with Xcode only,
     /// and the app builds with the Command Line Tools.
     final class Model: ObservableObject {
-        @Published var testURL = "https://github.com/ondorse/x?utm_source=slack"
+        @Published var testURL = "https://github.com/acme/x?utm_source=slack"
     }
 
     let snapshot: Snapshot
