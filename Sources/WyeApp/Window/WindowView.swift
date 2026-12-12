@@ -46,16 +46,12 @@ struct WindowView: View {
 
     private var explanation: Explanation? {
         let text = model.testURL.trimmingCharacters(in: .whitespaces)
-        guard let url = URL(string: text), url.scheme == "http" || url.scheme == "https", url.host != nil else { return nil }
+        guard let url = URL(string: text), url.isWebLink, url.host != nil else { return nil }
         return snapshot.rules.explain(url, catalog: snapshot.catalog)
     }
 
     private var matchedLine: Int? {
-        switch explanation?.decision {
-        case .open(_, let rule): rule.line
-        case .ask(let rule?): rule.line
-        default: nil
-        }
+        explanation?.decision.rule?.line
     }
 }
 
@@ -86,8 +82,9 @@ private struct StatusList: View {
 
     private var profileAccess: StatusItem {
         let label = "Accès aux profils"
-        if !snapshot.deniedBrowsers.isEmpty {
-            let names = snapshot.deniedBrowsers.map(\.name).joined(separator: ", ")
+        let denied = snapshot.catalog.deniedBrowsers
+        if !denied.isEmpty {
+            let names = denied.map(\.name).joined(separator: ", ")
             return StatusItem(state: .warn, label: label, detail: "\(names) : lecture refusée (EPERM)",
                               action: .init(title: "Ouvrir les Réglages", primary: false, run: SystemSettings.openFullDiskAccess))
         }
@@ -219,10 +216,9 @@ private struct Tester: View {
     }
 
     @ViewBuilder private func rule(_ decision: Decision) -> some View {
-        switch decision {
-        case .open(_, let rule), .ask(let rule?):
+        if let rule = decision.rule {
             Text("ligne \(rule.line) · \(rule.pattern)").font(.wye(Wye.TypeStyle.url))
-        case .ask(nil):
+        } else {
             Text("aucune").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
         }
     }
@@ -364,7 +360,6 @@ private struct ShortcutList: View {
     private typealias Entry = (keys: [String], label: String, broken: Bool)
 
     private var entries: [Entry] {
-        let copy = shortcuts.copy
         let forcing = shortcuts.forcePopup.map { $0.symbols.joined() }
         var list: [Entry] = [(["1", "…", "9"], "ouvrir dans la cible", false)]
         for key in shortcuts.targetKeys {
@@ -374,7 +369,7 @@ private struct ShortcutList: View {
         list.append((["↑", "↓", "↩"], "choisir et valider", false))
         list.append((shortcuts.privateWindow.symbols, "navigation privée", false))
         list.append((shortcuts.background.symbols, "ouvrir en arrière-plan", false))
-        list.append((copy.modifiers.symbols + [copy.key.uppercased()], "copier le lien", false))
+        list.append((shortcuts.copy.symbols, "copier le lien", false))
         list.append((["esc"], "annuler, comme un clic à côté", false))
         let others = forcing.dropFirst().map { "ou \($0) " }.joined()
         list.append((Array(forcing.prefix(1)), others + "+ clic sur un lien : forcer le popup", false))
@@ -535,10 +530,6 @@ private struct KeyCap: View {
             .frame(minWidth: 18, minHeight: 18)
             .overlay(RoundedRectangle(cornerRadius: Wye.Radius.sm).strokeBorder(Color(wye: Wye.Palette.lineStrong)))
     }
-}
-
-private func plural(_ count: Int, _ one: String, _ many: String) -> String {
-    "\(count) \(count == 1 ? one : many)"
 }
 
 extension Font {

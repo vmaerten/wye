@@ -340,11 +340,10 @@ final class Popup {
 
     /// Only the modifiers that work, in a fixed order; `1` shows as `1`, never `⌘1`.
     private func footer(_ shortcuts: Shortcuts) -> NSView {
-        let copy = shortcuts.copy
         let hints: [(keys: [String], label: String, flag: Modifiers)] = [
             (shortcuts.privateWindow.symbols, "privé", shortcuts.privateWindow),
             (shortcuts.background.symbols, "arrière-plan", shortcuts.background),
-            (copy.modifiers.symbols + [copy.key.uppercased()], "copier", copy.modifiers),
+            (shortcuts.copy.symbols, "copier", shortcuts.copy.modifiers),
             (["esc"], "annuler", []),
         ]
         footerLabels = []

@@ -46,13 +46,6 @@ public struct RuleFile: Sendable, Equatable {
     /// The file that was read, if any.
     public var source: URL?
 
-    public init(rules: [Rule] = [], settings: Set<Setting> = [], problems: [Problem] = [], source: URL? = nil) {
-        self.rules = rules
-        self.settings = settings
-        self.problems = problems
-        self.source = source
-    }
-
     /// `~/.config/wye/rules.conf`, else the file the shell script used.
     public static func candidates(home: URL) -> [URL] {
         [home.appending(path: ".config/wye/rules.conf"),
@@ -64,9 +57,18 @@ public struct RuleFile: Sendable, Equatable {
         guard let url = candidates(home: home).first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
             return RuleFile()
         }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return RuleFile(problems: [Problem(line: nil, "fichier illisible")], source: url)
+        guard let file = load(url: url) else {
+            var file = RuleFile()
+            file.problems = [Problem(line: nil, "fichier illisible")]
+            file.source = url
+            return file
         }
+        return file
+    }
+
+    /// Nil when the file cannot be read.
+    public static func load(url: URL) -> RuleFile? {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         var file = parse(text)
         file.source = url
         return file
@@ -79,29 +81,29 @@ public struct RuleFile: Sendable, Equatable {
             let line = raw.trimmingCharacters(in: .whitespaces)
             let number = index + 1
             if line.isEmpty || line.hasPrefix("#") { continue }
-            if line.hasPrefix("@hide ") || line == "@hide" {
-                let target = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                if target.isEmpty {
-                    file.problems.append(Problem(line: number, "@hide attend une cible"))
-                } else {
-                    file.hidden.append(HiddenTarget(line: number, target: target))
-                }
-                continue
-            }
-            if line.hasPrefix("@key ") || line == "@key" {
-                if let problem = file.shortcuts.apply(String(line.dropFirst(4)), line: number) {
-                    file.problems.append(Problem(line: number, problem))
-                } else if let action = line.split(whereSeparator: \.isWhitespace).dropFirst().first,
-                          action == "private" || action == "background" {
-                    modifierLines.append(number)
-                }
-                continue
-            }
             if line.hasPrefix("@") {
-                if let setting = Setting(rawValue: String(line.dropFirst())) {
-                    file.settings.insert(setting)
-                } else {
-                    file.problems.append(Problem(line: number, "réglage inconnu \(line)"))
+                let directive = line.prefix { !$0.isWhitespace }
+                let arguments = line.dropFirst(directive.count).trimmingCharacters(in: .whitespaces)
+                switch directive {
+                case "@hide":
+                    if arguments.isEmpty {
+                        file.problems.append(Problem(line: number, "@hide attend une cible"))
+                    } else {
+                        file.hidden.append(HiddenTarget(line: number, target: arguments))
+                    }
+                case "@key":
+                    if let problem = file.shortcuts.apply(arguments, line: number) {
+                        file.problems.append(Problem(line: number, problem))
+                    } else if let action = arguments.split(whereSeparator: \.isWhitespace).first,
+                              action == "private" || action == "background" {
+                        modifierLines.append(number)
+                    }
+                default:
+                    if let setting = Setting(rawValue: String(line.dropFirst())) {
+                        file.settings.insert(setting)
+                    } else {
+                        file.problems.append(Problem(line: number, "réglage inconnu \(line)"))
+                    }
                 }
                 continue
             }
@@ -145,6 +147,14 @@ public struct RuleFile: Sendable, Equatable {
 public enum Decision: Sendable, Equatable {
     case open(Target, rule: Rule)
     case ask(unknownTarget: Rule?)
+
+    /// The rule that matched, if any.
+    public var rule: Rule? {
+        switch self {
+        case .open(_, let rule): rule
+        case .ask(let rule): rule
+        }
+    }
 }
 
 extension RuleFile {
@@ -162,15 +172,14 @@ extension RuleFile {
     /// targets the catalog does not know, by line.
     public func check(catalog: Catalog) -> [Problem] {
         // Unreadable profiles make every profile name look unknown.
-        let denied = catalog.entries.filter { $0.profiles == .denied }.map(\.browser.name)
+        let denied = catalog.deniedBrowsers.map(\.name)
         let hint = denied.isEmpty ? "" : " (profils de \(denied.joined(separator: ", ")) illisibles)"
-        let targets = rules.filter { catalog.resolve($0.target) == nil }
-            .map { Problem(line: $0.line, "cible « \($0.target) » introuvable\(hint)") }
-        let keys = shortcuts.targetKeys.filter { catalog.resolve($0.target) == nil }
-            .map { Problem(line: $0.line, "@key : cible « \($0.target) » introuvable\(hint)") }
-        let hidden = hidden.filter { catalog.resolve($0.target) == nil }
-            .map { Problem(line: $0.line, "@hide : cible « \($0.target) » introuvable\(hint)") }
-        return (problems + targets + keys + hidden).sorted { ($0.line ?? 0) < ($1.line ?? 0) }
+        let references = rules.map { (line: $0.line, target: $0.target, prefix: "") }
+            + shortcuts.targetKeys.map { (line: $0.line, target: $0.target, prefix: "@key : ") }
+            + hidden.map { (line: $0.line, target: $0.target, prefix: "@hide : ") }
+        let unknown = references.filter { catalog.resolve($0.target) == nil }
+            .map { Problem(line: $0.line, "\($0.prefix)cible « \($0.target) » introuvable\(hint)") }
+        return (problems + unknown).sorted { ($0.line ?? 0) < ($1.line ?? 0) }
     }
 }
 

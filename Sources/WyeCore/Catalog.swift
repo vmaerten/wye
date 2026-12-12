@@ -57,6 +57,11 @@ public struct Catalog: Sendable, Equatable {
         return entry(named: name).map { .browser($0.browser) }
     }
 
+    /// Browsers whose profiles macOS refused to let the app read.
+    public var deniedBrowsers: [Browser] {
+        entries.filter { $0.profiles == .denied }.map(\.browser)
+    }
+
     private func entry(named name: String) -> Entry? {
         entries.first { $0.browser.name == name }
     }
