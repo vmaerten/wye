@@ -290,7 +290,7 @@ private struct ShortcutsSection: View {
         }
         Text("Au clic sur un lien").font(.headline)
         Card {
-            ShortcutRow(keys: "fn ou ⇧ + clic", title: "Forcer le popup", detail: "Ignore les règles pour ce lien")
+            ShortcutRow(keys: "fn, ⇧ ou ⌘⌥ + clic", title: "Forcer le popup", detail: "Ignore les règles pour ce lien")
         }
     }
 }
