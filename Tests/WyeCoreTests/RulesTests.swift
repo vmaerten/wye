@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BrowserPickerCore
+@testable import WyeCore
 
 struct RulesTests {
     static func profile(_ directory: String, _ name: String) -> Profile {

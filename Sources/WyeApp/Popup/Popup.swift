@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 /// Asks where to open links no rule decided. Links arriving within a short
 /// delay share one popup: macOS delivers `open a b c` as separate events.

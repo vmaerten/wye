@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 /// Opens URLs in a browser chosen explicitly. Since this app is the default
 /// browser, `NSWorkspace.open(url)` would hand an http(s) link straight back

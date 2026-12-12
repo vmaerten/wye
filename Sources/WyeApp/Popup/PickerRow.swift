@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 /// One target in the popup: avatar, name, detail and the key that picks it.
 final class PickerRow: NSView {

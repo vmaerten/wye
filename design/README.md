@@ -8,7 +8,7 @@ Source : le design system Wye (claude.ai). Ce dossier en est l'export pour le co
 | --- | --- |
 | `README.md` | Ce document : brand book + spécification de chaque élément d'interface |
 | `tokens.json` | Source de vérité des couleurs, typo, espacements, rayons |
-| `../Sources/BrowserPicker/Design/WyeDesign.swift` | Les tokens en Swift (`Wye.Palette`, `Wye.Space`, `Wye.Radius`, `Wye.TypeStyle`) + aides couleur de profil |
+| `../Sources/WyeApp/Design/WyeDesign.swift` | Les tokens en Swift (`Wye.Palette`, `Wye.Space`, `Wye.Radius`, `Wye.TypeStyle`) + aides couleur de profil |
 | `AppIcon.icns` | Icône d'app, à copier dans `Contents/Resources/` et référencer par `CFBundleIconFile` |
 | `assets/` | Marque et icône en SVG, icône 1024 px |
 | `reference/*.png` | Rendus de référence (clair/sombre) du popup et des éléments de la fenêtre |
@@ -29,7 +29,7 @@ Wye est l'app macOS déclarée navigateur par défaut qui ouvre chaque lien dans
 Un *wye* est un aiguillage en Y : une voie arrive, deux repartent. C'est exactement ce que fait l'app avec un lien. Le mot se prononce comme *why* — la question que pose le popup : « dans quel navigateur ? ».
 
 - Écrire **Wye**, capitale initiale, jamais WYE ni wye en prose. En ligne de commande et dans les chemins : `wye`.
-- Le nom technique ne change pas : bundle id `fr.vmaerten.browser-picker`, dossier `~/.config/browser-picker/`, journal `browser-picker.log`, cask `browser-picker`. `CFBundleName` et `CFBundleDisplayName` valent `Wye`.
+- Le nom technique est le même : bundle id `fr.vmaerten.wye`, exécutable `wye`, dossier `~/.config/wye/`, journal `wye.log`, cask `wye`. `CFBundleName` et `CFBundleDisplayName` valent `Wye`.
 - Pas de slogan dans l'interface. Pour un README ou une page de release : « Chaque lien sur la bonne voie. »
 
 ## Voix et contenu
@@ -219,7 +219,7 @@ Le champ où l'on colle une URL pour voir ce que Wye en ferait, sans rien ouvrir
 
 Référence : `reference/logline-light.png`, `reference/logline-dark.png`
 
-Une entrée de `~/Library/Logs/browser-picker.log` : heure, URL, ce qui s'est passé.
+Une entrée de `~/Library/Logs/wye.log` : heure, URL, ce qui s'est passé.
 
 **Fournir** : `time` (HH:MM:SS), `url` sans schéma, `target`, `outcome` : `rule` (une règle a décidé), `popup` (choisi à la main), `cancel` (Échap ou clic dehors), `fallback` (repli sur Chrome sans profil ou Safari, en `warn`).
 

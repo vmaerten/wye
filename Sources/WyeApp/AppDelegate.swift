@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BrowserPickerCore
+@testable import WyeCore
 
 struct URLCleanerTests {
     func clean(_ url: String, _ settings: Set<Setting> = Set(Setting.allCases)) -> String {

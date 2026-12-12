@@ -1,5 +1,5 @@
 import AppKit
-import BrowserPickerCore
+import WyeCore
 import SwiftUI
 
 /// Everything Wye sees, top to bottom: state, URL tester, rules, profiles,
@@ -391,7 +391,7 @@ private struct JournalSection: View {
         VStack(alignment: .leading, spacing: Wye.Space.s1) {
             HStack(alignment: .lastTextBaseline) {
                 SectionTitle("Journal")
-                Text("~/Library/Logs/browser-picker.log").font(.wye(Wye.TypeStyle.url))
+                Text("~/Library/Logs/wye.log").font(.wye(Wye.TypeStyle.url))
                     .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
                 Spacer()
                 Button("Ouvrir le journal") { NSWorkspace.shared.open(Journal.defaultURL) }
