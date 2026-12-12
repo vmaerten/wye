@@ -17,6 +17,7 @@ public enum Setting: String, Sendable, CaseIterable {
 public struct RuleFile: Sendable, Equatable {
     public var rules: [Rule] = []
     public var settings: Set<Setting> = []
+    public var shortcuts = Shortcuts()
     /// Lines that were ignored, and why; never fatal.
     public var problems: [String] = []
     /// The file that was read, if any.
@@ -50,10 +51,20 @@ public struct RuleFile: Sendable, Equatable {
 
     public static func parse(_ text: String) -> RuleFile {
         var file = RuleFile()
+        var modifierLines: [Int] = []
         for (index, raw) in text.components(separatedBy: .newlines).enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
             let number = index + 1
             if line.isEmpty || line.hasPrefix("#") { continue }
+            if line.hasPrefix("@key ") || line == "@key" {
+                if let problem = file.shortcuts.apply(String(line.dropFirst(4)), line: number) {
+                    file.problems.append("line \(number): \(problem)")
+                } else if let action = line.split(whereSeparator: \.isWhitespace).dropFirst().first,
+                          action == "private" || action == "background" {
+                    modifierLines.append(number)
+                }
+                continue
+            }
             if line.hasPrefix("@") {
                 if let setting = Setting(rawValue: String(line.dropFirst())) {
                     file.settings.insert(setting)
@@ -68,6 +79,13 @@ public struct RuleFile: Sendable, Equatable {
             }
             let target = line[space...].trimmingCharacters(in: .whitespaces)
             file.rules.append(Rule(line: number, pattern: String(line[..<space]), target: target))
+        }
+        // Checked at the end so that the two can be swapped in either order.
+        if file.shortcuts.privateWindow == file.shortcuts.background {
+            let symbol = file.shortcuts.privateWindow.symbols.joined()
+            file.problems.append("line \(modifierLines.max() ?? 0): \(symbol) cannot both open a private window and in the background")
+            file.shortcuts.privateWindow = Shortcuts().privateWindow
+            file.shortcuts.background = Shortcuts().background
         }
         return file
     }

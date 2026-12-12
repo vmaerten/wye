@@ -9,6 +9,9 @@ final class Popup {
         var urls: [URL]
         var unknownRule: Rule?
         let choices: Choices
+        let shortcuts: Shortcuts
+        /// Letters from `@key`, by target index.
+        let letters: [Int: Character]
     }
 
     private static let groupingDelay: Duration = .milliseconds(150)
@@ -25,7 +28,7 @@ final class Popup {
     private var selected = 0 {
         didSet { for (index, row) in rows.enumerated() { row.isSelected = index == selected } }
     }
-    private var footerLabels: [(NSEvent.ModifierFlags, NSTextField)] = []
+    private var footerLabels: [(Modifiers, NSTextField)] = []
     private var keyMonitor: Any?
     private var flagsMonitor: Any?
     private var clickMonitor: Any?
@@ -37,7 +40,7 @@ final class Popup {
         self.home = home
     }
 
-    func ask(_ url: URL, unknownRule: Rule?, catalog: Catalog) {
+    func ask(_ url: URL, unknownRule: Rule?, catalog: Catalog, shortcuts: Shortcuts) {
         if request == nil {
             let choices = catalog.choices
             // A single choice needs no question.
@@ -49,7 +52,9 @@ final class Popup {
                 }
                 return
             }
-            request = Request(urls: [], unknownRule: unknownRule, choices: choices)
+            request = Request(
+                urls: [], unknownRule: unknownRule, choices: choices, shortcuts: shortcuts,
+                letters: shortcuts.letters(for: choices.targets, catalog: catalog))
         }
         request?.urls.append(url)
         if request?.unknownRule == nil { request?.unknownRule = unknownRule }
@@ -68,12 +73,14 @@ final class Popup {
 
     // MARK: - Choosing
 
-    /// ⇧ opens a private window, ⌥ leaves the link's app in the foreground.
-    private func pick(_ index: Int, modifiers: NSEvent.ModifierFlags) {
+    /// ⇧ opens a private window, ⌥ leaves the link's app in the foreground,
+    /// unless `@key` says otherwise.
+    private func pick(_ index: Int, modifiers: Modifiers) {
         guard let request, request.choices.targets.indices.contains(index) else { return }
         let target = request.choices.targets[index]
         let options = Launcher.Options(
-            privateWindow: modifiers.contains(.shift), inBackground: modifiers.contains(.option))
+            privateWindow: modifiers.isSuperset(of: request.shortcuts.privateWindow),
+            inBackground: modifiers.isSuperset(of: request.shortcuts.background))
         close()
         journal.record("picked \(target) for \(request.urls.count) link(s)"
             + (options.privateWindow ? ", private" : "") + (options.inBackground ? ", background" : ""))
@@ -104,30 +111,42 @@ final class Popup {
     ]
 
     private func handleKey(_ event: NSEvent) -> Bool {
-        guard let count = request?.choices.targets.count else { return false }
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if modifiers.contains(.command) {
-            guard event.charactersIgnoringModifiers?.lowercased() == "c" else { return false }
+        guard let request else { return false }
+        let count = request.choices.targets.count
+        let shortcuts = request.shortcuts
+        // Arrow keys carry fn: only the modifiers someone holds count.
+        let held = Modifiers(event.modifierFlags).subtracting(.function)
+        // The letter on the key, whatever the layout and the modifiers held.
+        let typed = event.characters(byApplyingModifiers: [])?.lowercased().first
+        if held == shortcuts.copy.modifiers && typed == shortcuts.copy.key {
             copy()
             return true
         }
         switch event.keyCode {
         case 53: cancel("escape")
-        case 36, 76: pick(selected, modifiers: modifiers)
+        case 36, 76: pick(selected, modifiers: held)
         case 125: selected = (selected + 1) % count
         case 126: selected = (selected - 1 + count) % count
-        case 48: selected = (selected + (modifiers.contains(.shift) ? count - 1 : 1)) % count
+        case 48: selected = (selected + (held.contains(.shift) ? count - 1 : 1)) % count
         default:
-            guard let index = Self.digitKeyCodes[event.keyCode] else { return false }
-            pick(index, modifiers: modifiers)
+            // Other combinations, such as ⌘Q, are not the popup's.
+            guard held.subtracting(shortcuts.privateWindow.union(shortcuts.background)).isEmpty else { return false }
+            if let index = Self.digitKeyCodes[event.keyCode] {
+                pick(index, modifiers: held)
+            } else if let index = request.letters.first(where: { $0.value == typed })?.key {
+                pick(index, modifiers: held)
+            } else {
+                return false
+            }
         }
         return true
     }
 
     /// The held modifier's hint stands out: the next pick will use it.
-    private func updateFooter(_ modifiers: NSEvent.ModifierFlags) {
+    private func updateFooter(_ flags: NSEvent.ModifierFlags) {
+        let modifiers = Modifiers(flags)
         for (flag, label) in footerLabels {
-            let held = modifiers.contains(flag)
+            let held = modifiers.isSuperset(of: flag)
             label.textColor = held ? Wye.Palette.ink : Wye.Palette.inkMuted
             label.font = held ? .systemFont(ofSize: 11, weight: .semibold) : Wye.TypeStyle.secondary
         }
@@ -210,9 +229,11 @@ final class Popup {
 
     private func makeContent(for request: Request) -> NSView {
         rows = request.choices.targets.enumerated().map { index, target in
-            let row = PickerRow(target: target, index: index, home: home)
+            // Rows past 9 without a letter have no key.
+            let key = request.letters[index].map { $0.uppercased() } ?? (index < 9 ? "\(index + 1)" : nil)
+            let row = PickerRow(target: target, key: key, home: home)
             row.onHover = { [weak self] in self?.selected = index }
-            row.onPick = { [weak self] in self?.pick(index, modifiers: NSEvent.modifierFlags) }
+            row.onPick = { [weak self] in self?.pick(index, modifiers: Modifiers(NSEvent.modifierFlags)) }
             return row
         }
         selected = rows.indices.contains(selected) && panel != nil ? selected : request.choices.preselected
@@ -232,7 +253,7 @@ final class Popup {
                     self?.cancel("privacy settings opened")
                 })))
         }
-        views += [list(), footer()]
+        views += [list(), footer(request.shortcuts)]
 
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
@@ -317,11 +338,12 @@ final class Popup {
     }
 
     /// Only the modifiers that work, in a fixed order; `1` shows as `1`, never `⌘1`.
-    private func footer() -> NSView {
-        let hints: [(keys: [String], label: String, flag: NSEvent.ModifierFlags)] = [
-            (["⇧"], "privé", .shift),
-            (["⌥"], "arrière-plan", .option),
-            (["⌘", "C"], "copier", .command),
+    private func footer(_ shortcuts: Shortcuts) -> NSView {
+        let copy = shortcuts.copy
+        let hints: [(keys: [String], label: String, flag: Modifiers)] = [
+            (shortcuts.privateWindow.symbols, "privé", shortcuts.privateWindow),
+            (shortcuts.background.symbols, "arrière-plan", shortcuts.background),
+            (copy.modifiers.symbols + [copy.key.uppercased()], "copier", copy.modifiers),
             (["esc"], "annuler", []),
         ]
         footerLabels = []

@@ -19,11 +19,10 @@ final class PickerRow: NSView {
     private let detail: NSTextField
     private let key: KeyCapView?
 
-    init(target: Target, index: Int, home: URL) {
+    init(target: Target, key: String?, home: URL) {
         name = NSTextField(labelWithString: TargetStyle.name(target))
         detail = NSTextField(labelWithString: TargetStyle.detail(target))
-        // Rows past 9 have no key.
-        key = index < 9 ? KeyCapView("\(index + 1)") : nil
+        self.key = key.map { KeyCapView($0) }
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = Wye.Radius.md
@@ -57,7 +56,7 @@ final class PickerRow: NSView {
             bottom: Wye.Picker.rowVerticalPadding, right: Wye.Space.s2)
         row.addView(avatar, in: .leading)
         row.addView(labels, in: .leading)
-        if let key { row.addView(key, in: .trailing) }
+        if let key = self.key { row.addView(key, in: .trailing) }
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([

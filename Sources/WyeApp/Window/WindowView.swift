@@ -23,7 +23,7 @@ struct WindowView: View {
                 InsetGroup(title: "Tester une URL") { Tester(snapshot: snapshot, model: model, explanation: explanation) }
                 RulesSection(snapshot: snapshot, matchedLine: matchedLine)
                 InsetGroup(title: "Profils détectés") { ProfileList(snapshot: snapshot) }
-                InsetGroup(title: "Raccourcis") { Shortcuts() }
+                InsetGroup(title: "Raccourcis") { ShortcutList(shortcuts: snapshot.rules.shortcuts, catalog: snapshot.catalog) }
                 JournalSection(lines: snapshot.journalLines)
             }
             .padding(Wye.Space.s6)
@@ -349,16 +349,30 @@ private struct ProfileList: View {
 
 // MARK: - Raccourcis
 
-private struct Shortcuts: View {
-    private let entries: [(keys: [String], label: String)] = [
-        (["1", "…", "9"], "ouvrir dans la cible"),
-        (["↑", "↓", "↩"], "choisir et valider"),
-        (["⇧"], "navigation privée"),
-        (["⌥"], "ouvrir en arrière-plan"),
-        (["⌘", "C"], "copier le lien"),
-        (["esc"], "annuler, comme un clic à côté"),
-        (["fn"], "ou ⇧ ou ⌘⌥ + clic sur un lien : forcer le popup"),
-    ]
+/// The keys in effect, `@key` lines included.
+private struct ShortcutList: View {
+    let shortcuts: Shortcuts
+    let catalog: Catalog
+
+    private typealias Entry = (keys: [String], label: String, broken: Bool)
+
+    private var entries: [Entry] {
+        let copy = shortcuts.copy
+        let forcing = shortcuts.forcePopup.map { $0.symbols.joined() }
+        var list: [Entry] = [(["1", "…", "9"], "ouvrir dans la cible", false)]
+        for key in shortcuts.targetKeys {
+            let found = catalog.resolve(key.target) != nil
+            list.append(([key.key.uppercased()], found ? "ouvrir dans \(key.target)" : "\(key.target) introuvable", !found))
+        }
+        list.append((["↑", "↓", "↩"], "choisir et valider", false))
+        list.append((shortcuts.privateWindow.symbols, "navigation privée", false))
+        list.append((shortcuts.background.symbols, "ouvrir en arrière-plan", false))
+        list.append((copy.modifiers.symbols + [copy.key.uppercased()], "copier le lien", false))
+        list.append((["esc"], "annuler, comme un clic à côté", false))
+        let others = forcing.dropFirst().map { "ou \($0) " }.joined()
+        list.append((Array(forcing.prefix(1)), others + "+ clic sur un lien : forcer le popup", false))
+        return list
+    }
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: Wye.Space.s3, verticalSpacing: Wye.Space.s2) {
@@ -374,6 +388,7 @@ private struct Shortcuts: View {
                         }
                     }
                     Text(entry.label)
+                        .foregroundStyle(Color(wye: entry.broken ? Wye.Palette.danger : Wye.Palette.ink))
                 }
             }
         }
