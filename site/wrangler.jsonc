@@ -1,5 +1,7 @@
 {
   "name": "wye",
+  // Pinned: a wrangler logged into another account would deploy there.
+  "account_id": "96eee6d18a72198d347c73499445cc30",
   "compatibility_date": "2026-10-31",
   "assets": {
     "directory": "./dist",
