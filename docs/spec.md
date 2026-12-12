@@ -51,6 +51,10 @@ Activées par réglage global dans le fichier de règles.
 - `@unwrap-redirects` : déballe les liens enveloppés dont la destination est dans l'URL (Outlook Safe Links `?url=`, Google `/url?q=`). Aucun appel réseau.
 - `@force-https` : réécrit `http://` en `https://`, sauf `localhost` et les adresses IP privées.
 
+### Vérifier le fichier
+
+`wye check` lit le fichier de règles et liste chaque ligne qui ne peut pas marcher : réglage ou `@key` mal écrit, conflit de touches, cible introuvable. Il sort en erreur s'il y en a une, sans lancer l'app. `wye check <fichier>` vérifie un autre fichier, par exemple avant de le copier. Le cask met `wye` dans le `PATH`.
+
 ## Popup
 
 Repris de `chrome-profile-picker.swift` :
