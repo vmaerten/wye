@@ -53,13 +53,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         route(url)
     }
 
-    /// fn as in Velja, or ⇧, held while clicking the link skips the rules.
-    /// Terminals open links with ⌘-click and Rex keeps ⌘⇧-click for its own
-    /// preview, so ⌘⌥ works too; ⌥ alone would clash with Slack's ⌥-click.
-    private static func forcesPopup(_ flags: NSEvent.ModifierFlags) -> Bool {
-        flags.contains(.function) || flags.contains(.shift) || flags.isSuperset(of: [.command, .option])
-    }
-
     private func route(_ received: URL) {
         guard received.scheme == "http" || received.scheme == "https" else {
             launcher.openInFallbackBrowser(received)
@@ -73,9 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             journal.record("cleaned into \(url.absoluteString)")
         }
 
-        if Self.forcesPopup(NSEvent.modifierFlags) {
+        if rules.shortcuts.forcesPopup(Modifiers(NSEvent.modifierFlags)) {
             journal.record("modifier held: popup forced")
-            popup.ask(url, unknownRule: nil, catalog: catalog)
+            popup.ask(url, unknownRule: nil, catalog: catalog, shortcuts: rules.shortcuts)
             return
         }
 
@@ -89,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 journal.record("no rule")
             }
-            popup.ask(url, unknownRule: unknownTarget, catalog: catalog)
+            popup.ask(url, unknownRule: unknownTarget, catalog: catalog, shortcuts: rules.shortcuts)
         }
     }
 }
