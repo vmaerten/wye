@@ -1,9 +1,16 @@
 import Foundation
 
 /// Where a link can be opened.
-public enum Target: Sendable, Equatable {
+public enum Target: Sendable, Equatable, CustomStringConvertible {
     case profile(Browser, Profile)
     case browser(Browser)
+
+    public var description: String {
+        switch self {
+        case .profile(let browser, let profile): "\(browser.name):\(profile.name) (\(profile.directory))"
+        case .browser(let browser): browser.name
+        }
+    }
 }
 
 /// The installed browsers and their profiles, read afresh for each link.
