@@ -354,23 +354,24 @@ private struct ShortcutList: View {
     let shortcuts: Shortcuts
     let catalog: Catalog
 
-    private var entries: [(keys: [String], label: String, broken: Bool)] {
+    private typealias Entry = (keys: [String], label: String, broken: Bool)
+
+    private var entries: [Entry] {
         let copy = shortcuts.copy
         let forcing = shortcuts.forcePopup.map { $0.symbols.joined() }
-        return [(["1", "…", "9"], "ouvrir dans la cible", false)]
-            + shortcuts.targetKeys.map { key in
-                let found = catalog.resolve(key.target) != nil
-                return ([key.key.uppercased()], found ? "ouvrir dans \(key.target)" : "\(key.target) introuvable", !found)
-            }
-            + [
-                (["↑", "↓", "↩"], "choisir et valider", false),
-                (shortcuts.privateWindow.symbols, "navigation privée", false),
-                (shortcuts.background.symbols, "ouvrir en arrière-plan", false),
-                (copy.modifiers.symbols + [copy.key.uppercased()], "copier le lien", false),
-                (["esc"], "annuler, comme un clic à côté", false),
-                (Array(forcing.prefix(1)),
-                 forcing.dropFirst().map { "ou \($0) " }.joined() + "+ clic sur un lien : forcer le popup", false),
-            ]
+        var list: [Entry] = [(["1", "…", "9"], "ouvrir dans la cible", false)]
+        for key in shortcuts.targetKeys {
+            let found = catalog.resolve(key.target) != nil
+            list.append(([key.key.uppercased()], found ? "ouvrir dans \(key.target)" : "\(key.target) introuvable", !found))
+        }
+        list.append((["↑", "↓", "↩"], "choisir et valider", false))
+        list.append((shortcuts.privateWindow.symbols, "navigation privée", false))
+        list.append((shortcuts.background.symbols, "ouvrir en arrière-plan", false))
+        list.append((copy.modifiers.symbols + [copy.key.uppercased()], "copier le lien", false))
+        list.append((["esc"], "annuler, comme un clic à côté", false))
+        let others = forcing.dropFirst().map { "ou \($0) " }.joined()
+        list.append((Array(forcing.prefix(1)), others + "+ clic sur un lien : forcer le popup", false))
+        return list
     }
 
     var body: some View {
