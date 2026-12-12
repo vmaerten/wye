@@ -40,9 +40,10 @@ final class Popup {
         self.home = home
     }
 
-    func ask(_ url: URL, unknownRule: Rule?, catalog: Catalog, shortcuts: Shortcuts) {
+    func ask(_ url: URL, unknownRule: Rule?, rules: RuleFile, catalog: Catalog) {
         if request == nil {
-            let choices = catalog.choices
+            let choices = rules.choices(catalog: catalog)
+            let shortcuts = rules.shortcuts
             // A single choice needs no question.
             guard choices.targets.count > 1 else {
                 if let only = choices.targets.first {

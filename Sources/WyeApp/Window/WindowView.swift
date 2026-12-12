@@ -328,9 +328,12 @@ private struct RuleRow: View {
 private struct ProfileList: View {
     let snapshot: Snapshot
 
+    private var targets: [Target] { snapshot.catalog.choices.targets }
+    private var shown: [Target] { snapshot.rules.choices(catalog: snapshot.catalog).targets }
+
     var body: some View {
-        Separated(snapshot.catalog.choices.targets.indices.map { $0 }) { index in
-            let target = snapshot.catalog.choices.targets[index]
+        Separated(targets.indices.map { $0 }) { index in
+            let target = targets[index]
             HStack(spacing: Wye.Space.s2) {
                 Image(nsImage: TargetStyle.avatar(target, size: 20, home: snapshot.home))
                     .resizable().frame(width: 20, height: 20)
@@ -340,6 +343,10 @@ private struct ProfileList: View {
                         .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
                 }
                 Spacer()
+                if !shown.contains(target) {
+                    Text("masqué du popup").font(.wye(Wye.TypeStyle.secondary))
+                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+                }
             }
             .padding(.vertical, 6)
             .padding(.horizontal, Wye.Space.s3)
