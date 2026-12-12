@@ -182,7 +182,7 @@ final class Popup {
         for browser in request.choices.denied {
             views.append(banner(
                 title: "macOS bloque la lecture des profils \(browser.name)",
-                detail: "Autoriser dans Réglages Système › Confidentialité et sécurité › Fichiers et dossiers."))
+                detail: "Autoriser dans Réglages Système › Confidentialité et sécurité › Accès complet au disque."))
         }
         let separator = NSBox()
         separator.boxType = .separator
