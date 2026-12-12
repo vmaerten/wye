@@ -8,4 +8,7 @@ pnpm dev        # http://localhost:4321
 pnpm build      # static site in dist/
 pnpm fmt        # oxfmt
 pnpm lint       # oxlint
+pnpm run deploy # build, then deploy to wye.vmaerten.fr with the cf CLI
 ```
+
+A push to `main` that touches `site/` deploys through Workers Builds; other branches get a preview.
