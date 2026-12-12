@@ -4,6 +4,7 @@ import WyeCore
 /// Opens URLs in a browser chosen explicitly. Since this app is the default
 /// browser, `NSWorkspace.open(url)` would hand an http(s) link straight back
 /// to it, so it is only ever used for other schemes.
+@MainActor
 struct Launcher {
     struct Options {
         var privateWindow = false
@@ -54,6 +55,10 @@ struct Launcher {
             // is started; Chromium then hands them to the running one.
             configuration.createsNewApplicationInstance = true
             configuration.arguments = arguments + [url.absoluteString]
+            if options.inBackground, let origin = NSWorkspace.shared.frontmostApplication,
+               origin.bundleIdentifier != browser.bundleID {
+                FocusKeeper.start(origin: origin, browser: browser, journal: journal)
+            }
             NSWorkspace.shared.openApplication(at: appURL, configuration: configuration, completionHandler: completion)
         }
     }
@@ -88,5 +93,51 @@ struct Launcher {
                 Launcher(journal: journal).openInFirstAvailable(url, candidates: Array(candidates.dropFirst()))
             }
         }
+    }
+}
+
+/// The running browser brings itself to the front when a new instance hands
+/// it the link, whatever `activates` says: give the focus back once it has.
+@MainActor
+private final class FocusKeeper {
+    /// Covers a cold start of the browser.
+    private static let timeout: Duration = .seconds(5)
+
+    private let origin: NSRunningApplication
+    private let browser: Browser
+    private let journal: Journal
+    private var observer: (any NSObjectProtocol)?
+
+    private init(origin: NSRunningApplication, browser: Browser, journal: Journal) {
+        self.origin = origin
+        self.browser = browser
+        self.journal = journal
+    }
+
+    static func start(origin: NSRunningApplication, browser: Browser, journal: Journal) {
+        let keeper = FocusKeeper(origin: origin, browser: browser, journal: journal)
+        // The observer and the timeout keep the keeper alive until one of them stops it.
+        keeper.observer = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { notification in
+            let activated = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            MainActor.assumeIsolated { keeper.activated(activated) }
+        }
+        Task {
+            try? await Task.sleep(for: timeout)
+            keeper.stop()
+        }
+    }
+
+    private func activated(_ bundleID: String?) {
+        guard observer != nil, bundleID == browser.bundleID else { return }
+        stop()
+        origin.activate()
+        journal.record("gave the focus back to \(origin.localizedName ?? "the link's app") after \(browser.name)")
+    }
+
+    private func stop() {
+        observer.map(NSWorkspace.shared.notificationCenter.removeObserver)
+        observer = nil
     }
 }
