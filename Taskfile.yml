@@ -17,8 +17,13 @@ vars:
 tasks:
   test:
     desc: Run the unit tests
+    vars:
+      # The Command Line Tools keep the swift-testing macros in a folder the
+      # compiler does not search; Xcode needs nothing.
+      PLUGINS:
+        sh: d="$(xcode-select -p)/usr/lib/swift/host/plugins/testing"; [ -d "$d" ] && echo "$d" || true
     cmds:
-      - swift test
+      - swift test {{if .PLUGINS}}-Xswiftc -plugin-path -Xswiftc '{{.PLUGINS}}'{{end}}
 
   build:
     desc: Build the signed app bundle in dist/
