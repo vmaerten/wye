@@ -1,10 +1,12 @@
 import AppKit
 import BrowserPickerCore
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let journal = Journal()
     private lazy var launcher = Launcher(journal: journal)
     private let home = FileManager.default.homeDirectoryForCurrentUser
+    private lazy var popup = Popup(launcher: launcher, journal: journal, home: home)
 
     // Registered before launch finishes: the URL that launched the app arrives
     // before applicationDidFinishLaunching. Each URL comes in its own event.
@@ -57,8 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 journal.record("no rule")
             }
-            // Until the popup exists, links without a rule keep the old behaviour.
-            launcher.openInFallbackBrowser(url)
+            popup.ask(url, unknownRule: unknownTarget, catalog: catalog)
         }
     }
 }

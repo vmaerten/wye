@@ -91,7 +91,7 @@ Lancée directement (Spotlight, Finder, `open -a`), l'app ouvre une fenêtre en 
 - Ne jamais rouvrir une URL via `open` ni `NSWorkspace.open(url)` : l'app étant le navigateur par défaut, elle se rappellerait elle-même.
 - Toute erreur (profils illisibles, cible introuvable, échec de lancement) retombe sur Chrome sans profil, puis sur Safari. Le lien n'est jamais perdu.
 - Chaque URL reçue est écrite dans `~/Library/Logs/browser-picker.log` avant traitement : même un crash laisse une trace.
-- Lecture des données d'un navigateur refusée (`EPERM`, macOS 27) : le popup s'ouvre avec un bandeau qui mène à Confidentialité et sécurité → Fichiers et dossiers. Jamais de repli silencieux sur un autre profil.
+- Lecture des données d'un navigateur refusée (`EPERM`, macOS 27) : le popup s'ouvre avec un bandeau qui mène à Confidentialité et sécurité → Accès complet au disque. L'autorisation « Données d'autres apps » que macOS propose n'a pas tenu sur macOS 27 avec une signature ad hoc ou auto-signée : à revoir avec une identité Developer ID. Jamais de repli silencieux sur un autre profil.
 - Une URL non http(s) ne devrait pas arriver ; si elle arrive, elle part vers l'app qui gère son schéma.
 
 ## Tests
