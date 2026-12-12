@@ -8,6 +8,9 @@ vars:
     sh: git describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//' || true
   BUILD_NUMBER:
     sh: git rev-list --count HEAD
+  RELEASE_DIR: dist/release
+  ZIP: 'wye_{{.VERSION}}_darwin_arm64.zip'
+  TAP: git@github.com:vmaerten/homebrew-tap.git
   IDENTITY_NAME: wye local signing
   # Ad hoc without the local identity: macOS then forgets the permissions it
   # granted (Chrome's data, default browser) once the app quits or is rebuilt.
@@ -62,3 +65,58 @@ tasks:
       - rm -rf '{{.INSTALLED}}'
       - cp -R {{.APP}} '{{.INSTALLED}}'
       - '{{.LSREGISTER}} -f "{{.INSTALLED}}"'
+
+  release:
+    desc: Build, sign and publish the checked-out vX.Y.Z tag, then point the cask at it
+    cmds:
+      - task: release:build
+      - task: release:tap:access
+      - task: release:publish
+      - task: release:tap
+
+  release:build:
+    desc: Build the release zip and its checksum without publishing
+    preconditions:
+      - sh: git describe --tags --exact-match --match 'v[0-9]*' HEAD
+        msg: HEAD carries no vX.Y.Z tag
+      # Ad hoc, the app would lose its macOS permissions at every update.
+      - sh: '[ "{{.SIGN_IDENTITY}}" != "-" ]'
+        msg: "No '{{.IDENTITY_NAME}}' identity to sign the release with"
+    cmds:
+      - task: build
+      - rm -rf {{.RELEASE_DIR}} && mkdir -p {{.RELEASE_DIR}}
+      - ditto -c -k --keepParent {{.APP}} {{.RELEASE_DIR}}/{{.ZIP}}
+      - cd {{.RELEASE_DIR}} && shasum -a 256 {{.ZIP}} > checksums.txt
+
+  release:tap:access:
+    internal: true
+    cmds:
+      # Fail before publishing rather than leave a release the cask does not offer.
+      - git ls-remote -q {{.TAP}} HEAD > /dev/null
+
+  release:publish:
+    internal: true
+    cmds:
+      - gh release create 'v{{.VERSION}}' --verify-tag --title 'v{{.VERSION}}' --generate-notes {{.RELEASE_DIR}}/{{.ZIP}} {{.RELEASE_DIR}}/checksums.txt
+
+  release:tap:
+    desc: Point the wye cask in vmaerten/homebrew-tap at the built release
+    cmds:
+      - |
+        set -eu
+        tap=$(mktemp -d)
+        trap 'rm -rf "$tap"' EXIT
+        git clone -q --depth 1 {{.TAP}} "$tap"
+        offered=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$tap/Casks/wye.rb" 2>/dev/null || true)
+        # A rerun of an older tag must not move the cask back.
+        if [ -n "$offered" ] && [ "$(printf '%s\n%s\n' "$offered" '{{.VERSION}}' | sort -V | tail -n 1)" != '{{.VERSION}}' ]; then
+          echo "The tap already offers wye $offered"
+          exit 0
+        fi
+        sha=$(cut -d ' ' -f 1 {{.RELEASE_DIR}}/checksums.txt)
+        sed -e 's/@VERSION@/{{.VERSION}}/' -e "s/@SHA256@/$sha/" packaging/wye.rb > "$tap/Casks/wye.rb"
+        git -C "$tap" add Casks/wye.rb
+        if git -C "$tap" diff --cached --quiet; then exit 0; fi
+        git -C "$tap" commit -q -m 'wye {{.VERSION}}'
+        git -C "$tap" push -q
+        echo 'Cask wye {{.VERSION}} pushed to vmaerten/homebrew-tap'
