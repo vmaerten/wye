@@ -67,9 +67,8 @@ private struct StatusList: View {
     /// Fixed order: default browser, profile access, rules, transformations.
     private var items: [StatusItem] {
         [defaultBrowser, profileAccess, rules] + Setting.allCases.map { setting in
-            snapshot.rules.settings.contains(setting)
-                ? StatusItem(state: .ok, label: "@\(setting.rawValue)", detail: "Actif")
-                : StatusItem(state: .off, label: "@\(setting.rawValue)", detail: "Inactif")
+            let on = snapshot.rules.settings.contains(setting)
+            return StatusItem(state: on ? .ok : .off, label: "@\(setting.rawValue)", detail: on ? "Actif" : "Inactif")
         }
     }
 
@@ -209,7 +208,7 @@ private struct Tester: View {
 
     private func step(_ title: String, @ViewBuilder value: () -> some View) -> some View {
         GridRow {
-            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+            Text(title).font(.wye(Wye.TypeStyle.section)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
                 .frame(minWidth: 84, alignment: .leading)
             value().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
         }
@@ -252,28 +251,33 @@ private struct RulesSection: View {
                 }
             }
             InsetGroupBox {
-                if snapshot.rules.rules.isEmpty && snapshot.rules.problems.isEmpty {
-                    Text("Aucune règle : chaque lien ouvre le popup")
-                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
-                        .padding(Wye.Space.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                if rows.isEmpty {
+                    EmptyNote("Aucune règle : chaque lien ouvre le popup")
                 } else {
-                    Separated(rows) { $0 }
+                    Separated(rows) { row in
+                        switch row {
+                        case .rule(let rule):
+                            RuleRow(rule: rule, matched: rule.line == matchedLine,
+                                    broken: snapshot.catalog.resolve(rule.target) == nil)
+                        case .problem(let problem):
+                            Text(problem.description).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
+                                .padding(.vertical, 6).padding(.horizontal, Wye.Space.s3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(wye: Wye.Palette.dangerSoft))
+                        }
+                    }
                 }
             }
         }
     }
 
-    private var rows: [AnyView] {
-        snapshot.rules.rules.map { rule in
-            AnyView(RuleRow(rule: rule, matched: rule.line == matchedLine,
-                            broken: snapshot.catalog.resolve(rule.target) == nil))
-        } + snapshot.rules.problems.map { problem in
-            AnyView(Text(problem.description).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
-                .padding(.vertical, 6).padding(.horizontal, Wye.Space.s3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(wye: Wye.Palette.dangerSoft)))
-        }
+    private enum Row {
+        case rule(Rule)
+        case problem(Problem)
+    }
+
+    private var rows: [Row] {
+        snapshot.rules.rules.map(Row.rule) + snapshot.rules.problems.map(Row.problem)
     }
 }
 
@@ -324,12 +328,9 @@ private struct RuleRow: View {
 private struct ProfileList: View {
     let snapshot: Snapshot
 
-    private var targets: [Target] { snapshot.catalog.choices.targets }
-    private var shown: [Target] { snapshot.rules.choices(catalog: snapshot.catalog).targets }
-
     var body: some View {
-        Separated(targets.indices.map { $0 }) { index in
-            let target = targets[index]
+        let shown = snapshot.rules.choices(catalog: snapshot.catalog).targets
+        Separated(snapshot.catalog.choices.targets) { target in
             HStack(spacing: Wye.Space.s2) {
                 Image(nsImage: TargetStyle.avatar(target, size: 20, home: snapshot.home))
                     .resizable().frame(width: 20, height: 20)
@@ -415,12 +416,9 @@ private struct JournalSection: View {
             }
             InsetGroupBox {
                 if lines.isEmpty {
-                    Text("Aucun lien reçu pour l'instant")
-                        .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
-                        .padding(Wye.Space.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    EmptyNote("Aucun lien reçu pour l'instant")
                 } else {
-                    Separated(Array(lines.prefix(50))) { LogRow(line: $0) }
+                    Separated(lines) { LogRow(line: $0) }
                 }
             }
         }
@@ -471,6 +469,19 @@ private struct SectionTitle: View {
     var body: some View {
         Text(text).font(.wye(Wye.TypeStyle.section)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
             .padding(.leading, Wye.Space.s3)
+    }
+}
+
+private struct EmptyNote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+            .padding(Wye.Space.s3)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
