@@ -71,6 +71,22 @@ Changements :
 - `⌥` + choix : ouverture en arrière-plan, le focus reste sur l'app d'origine.
 - `fn`, `⇧` ou `⌘⌥` maintenu au moment du clic sur le lien force le popup, même si une règle correspond. `fn` est loin de `⌘` sur un clavier complet ; dans un terminal le clic se fait avec `⌘`, et Rex garde `⌘⇧`+clic pour son aperçu, d'où `⌘⌥`. `⌥` seul est exclu : dans Slack, `⌥`+clic marque un message comme non lu.
 
+### Personnaliser les touches
+
+Des lignes `@key` dans le fichier de règles changent les touches ; une ligne fautive est signalée dans la fenêtre et la touche par défaut s'applique.
+
+```
+@key private      option          # au lieu de ⇧
+@key background   shift           # au lieu de ⌥
+@key copy         cmd+shift+c     # au lieu de ⌘C
+@key force-popup  fn cmd+option   # remplace fn, ⇧ et ⌘⌥
+@key Pro          o               # une lettre par cible, en plus de son chiffre
+```
+
+- Modificateurs : `shift`, `ctrl`, `option` (ou `alt`), `cmd`, `fn`, combinés par `+`.
+- La lettre d'une cible se reconnaît au caractère tapé, selon la disposition du clavier : `@key Pro a` répond à la touche A d'un AZERTY. Les chiffres restent des touches physiques, parce qu'ils demandent ⇧ en AZERTY.
+- Signalés : deux cibles sur la même lettre (la première garde la lettre), une même touche pour la navigation privée et l'arrière-plan (les deux défauts reviennent), une cible inconnue.
+
 Le panneau prend le focus clavier sans activer l'app (`.nonactivatingPanel` + `canBecomeKey`). Il doit marcher quand le lien vient de Slack, Mail ou Notion, pas seulement du terminal.
 
 ## Fenêtre de l'app
