@@ -11,7 +11,7 @@ struct ChoicesTests {
 
     @Test func listsProfilesInOrderThenBrowsersAndPreselectsTheMostRecent() {
         let catalog = Catalog(entries: [
-            .init(browser: browser("Chrome"), profiles: .loaded([profile("Valentin", activeAt: 10), profile("Ondorse", activeAt: 30)])),
+            .init(browser: browser("Chrome"), profiles: .loaded([profile("Perso", activeAt: 10), profile("Pro", activeAt: 30)])),
             .init(browser: browser("Brave"), profiles: .loaded([profile("Perso", activeAt: 20)])),
             .init(browser: browser("Edge"), profiles: .none),
             .init(browser: browser("Safari"), profiles: .none),
@@ -19,7 +19,7 @@ struct ChoicesTests {
         let choices = catalog.choices
 
         #expect(choices.targets.map(\.description) == [
-            "Chrome:Valentin (Valentin)", "Chrome:Ondorse (Ondorse)", "Brave:Perso (Perso)", "Edge", "Safari",
+            "Chrome:Perso (Perso)", "Chrome:Pro (Pro)", "Brave:Perso (Perso)", "Edge", "Safari",
         ])
         #expect(choices.preselected == 1)
         #expect(choices.denied.isEmpty)

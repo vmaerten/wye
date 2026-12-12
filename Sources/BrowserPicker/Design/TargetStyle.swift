@@ -10,7 +10,7 @@ enum TargetStyle {
         }
     }
 
-    /// "valentin@ondorse.co · Chrome" for a profile, "Navigateur" otherwise.
+    /// "me@company.com · Chrome" for a profile, "Navigateur" otherwise.
     static func detail(_ target: Target) -> String {
         switch target {
         case .profile(let browser, let profile):
@@ -20,7 +20,7 @@ enum TargetStyle {
         }
     }
 
-    /// "Chrome · Ondorse", as the window writes where a link goes.
+    /// "Chrome · Pro", as the window writes where a link goes.
     static func label(_ target: Target) -> String {
         switch target {
         case .profile(let browser, let profile): "\(browser.name) · \(profile.name)"

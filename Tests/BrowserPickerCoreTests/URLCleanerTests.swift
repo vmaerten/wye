@@ -19,17 +19,17 @@ struct URLCleanerTests {
     }
 
     @Test func unwrapsSafeLinksAndGoogleRedirects() {
-        let safelink = "https://eur02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fgithub.com%2Fondorse%2Fx&data=05"
-        #expect(clean(safelink, [.unwrapRedirects]) == "https://github.com/ondorse/x")
-        #expect(clean("https://www.google.fr/url?q=https://ondorse.co/&sa=D", [.unwrapRedirects]) == "https://ondorse.co/")
-        #expect(clean("https://www.google.com/search?q=https://ondorse.co/", [.unwrapRedirects])
-            == "https://www.google.com/search?q=https://ondorse.co/")
+        let safelink = "https://eur02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fgithub.com%2Facme%2Fx&data=05"
+        #expect(clean(safelink, [.unwrapRedirects]) == "https://github.com/acme/x")
+        #expect(clean("https://www.google.fr/url?q=https://acme.co/&sa=D", [.unwrapRedirects]) == "https://acme.co/")
+        #expect(clean("https://www.google.com/search?q=https://acme.co/", [.unwrapRedirects])
+            == "https://www.google.com/search?q=https://acme.co/")
         #expect(clean("https://www.google.com/url?q=javascript:alert(1)", [.unwrapRedirects])
             == "https://www.google.com/url?q=javascript:alert(1)")
     }
 
     @Test func forcesHTTPSExceptForLocalHostsAndPorts() {
-        #expect(clean("http://ondorse.co/blog", [.forceHTTPS]) == "https://ondorse.co/blog")
+        #expect(clean("http://acme.co/blog", [.forceHTTPS]) == "https://acme.co/blog")
         #expect(clean("http://localhost/x", [.forceHTTPS]) == "http://localhost/x")
         #expect(clean("http://192.168.1.10/", [.forceHTTPS]) == "http://192.168.1.10/")
         #expect(clean("http://printer.local/", [.forceHTTPS]) == "http://printer.local/")
@@ -37,7 +37,7 @@ struct URLCleanerTests {
     }
 
     @Test func unwrapsBeforeStrippingAndForcingHTTPS() {
-        let wrapped = "https://www.google.com/url?q=http%3A%2F%2Fondorse.co%2F%3Futm_source%3Dnews%26id%3D2"
-        #expect(clean(wrapped) == "https://ondorse.co/?id=2")
+        let wrapped = "https://www.google.com/url?q=http%3A%2F%2Facme.co%2F%3Futm_source%3Dnews%26id%3D2"
+        #expect(clean(wrapped) == "https://acme.co/?id=2")
     }
 }

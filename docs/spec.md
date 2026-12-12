@@ -27,8 +27,8 @@ Fichier `~/.config/browser-picker/rules.conf` ; à défaut, `~/.config/chrome-pr
 @force-https
 
 # <glob> <cible>
-github.com/ondorse/*    Ondorse
-github.com/go-task/*    Valentin
+github.com/acme/*       Pro
+github.com/go-task/*    Perso
 *.apple.com*            Safari
 example.com*            Brave:Perso
 ```
@@ -41,7 +41,7 @@ example.com*            Brave:Perso
 - La première règle qui correspond l'emporte. Si sa cible est inconnue, le popup s'ouvre et dit pourquoi ; on ne passe pas à la règle suivante.
 - `#` commente une ligne ; les lignes vides sont ignorées. Une ligne `@…` est un réglage global.
 - Fichier absent ou illisible : aucune règle, donc popup.
-- Piège connu : `ondorse.co*` correspond aussi à `ondorse.com.evil.org`. Préférer `ondorse.co/*` quand c'est possible.
+- Piège connu : `acme.co*` correspond aussi à `acme.com.evil.org`. Préférer `acme.co/*` quand c'est possible.
 
 ## Transformations d'URL (avant les règles)
 
@@ -106,8 +106,8 @@ Unitaires, sans interface :
 
 Après installation et choix comme navigateur par défaut, via `open "<url>"` :
 
-- `https://github.com/ondorse/x` → profil Ondorse, sans popup ;
-- `https://github.com/go-task/task` → profil Valentin, sans popup ;
+- `https://github.com/acme/x` → profil Pro, sans popup ;
+- `https://github.com/go-task/task` → profil Perso, sans popup ;
 - `https://www.google.com` → popup, profil le plus récent présélectionné ;
 - Échap → rien ne s'ouvre ;
 - lien cliqué dans Slack → le popup a le focus clavier ;

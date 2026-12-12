@@ -11,16 +11,16 @@ struct ProfileTests {
               "profiles_order": ["Default", "Profile 2", "Gone"],
               "info_cache": {
                 "Profile 9": {"name": "Unlisted"},
-                "Profile 2": {"name": "Ondorse", "user_name": "valentin@ondorse.co",
+                "Profile 2": {"name": "Pro", "user_name": "me@company.com",
                               "profile_highlight_color": -14476241, "active_time": 1793479368.5},
-                "Default": {"name": "Valentin", "profile_highlight_color": 0, "active_time": 1793480699.2}
+                "Default": {"name": "Perso", "profile_highlight_color": 0, "active_time": 1793480699.2}
               }
             }}
             """
         let profiles = try Browser.parseLocalState(Data(localState.utf8))
 
         #expect(profiles.map(\.directory) == ["Default", "Profile 2", "Profile 9"])
-        #expect(profiles.map(\.name) == ["Valentin", "Ondorse", "Unlisted"])
+        #expect(profiles.map(\.name) == ["Perso", "Pro", "Unlisted"])
         #expect(profiles[0].email == "")
         #expect(profiles[0].color == nil)
         #expect(profiles[1].color == 0xFF23_1C2F)
