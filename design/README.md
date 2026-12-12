@@ -157,7 +157,7 @@ Une ligne qui explique pourquoi le popup s'ouvre alors qu'on ne l'attendait pas.
 
 **Fournir** : `tone`, le texte (une phrase, sans point final si elle est courte), et `action` si l'utilisateur peut régler le problème lui-même.
 
-- `warn` pour tout ce qui est récupérable : cible inconnue, accès aux profils refusé (EPERM → icône `lock`, action vers Confidentialité et sécurité → Fichiers et dossiers).
+- `warn` pour tout ce qui est récupérable : cible inconnue, accès aux profils refusé (EPERM → icône `lock`, action vers Confidentialité et sécurité → Accès complet au disque).
 - `danger` seulement dans l'app, pour une erreur déjà arrivée (échec de lancement).
 - Globs, profils et chemins en `code`. Nommer le fautif : « profil `Foo` introuvable », pas « Erreur de configuration ».
 
