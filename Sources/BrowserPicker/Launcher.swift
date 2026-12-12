@@ -10,7 +10,9 @@ struct Launcher {
     private static let fallbackBrowsers = ["com.google.Chrome", "com.apple.Safari"]
 
     func open(_ url: URL) {
-        guard url.scheme == "http" || url.scheme == "https" else {
+        // A file goes to a browser too: as default browser, the app may also be
+        // the HTML file handler, and handing the file back to macOS would loop.
+        guard url.scheme == "http" || url.scheme == "https" || url.isFileURL else {
             NSWorkspace.shared.open(url)
             return
         }
