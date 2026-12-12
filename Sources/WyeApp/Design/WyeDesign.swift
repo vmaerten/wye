@@ -106,12 +106,6 @@ public enum Wye {
 
     // MARK: Aides
 
-    /// `profile_highlight_color` de Chrome (ARGB signé, Int32) → NSColor opaque.
-    public static func profileColor(signedARGB value: Int) -> NSColor {
-        let v = UInt32(bitPattern: Int32(truncatingIfNeeded: value))
-        return rgb(v & 0xFFFFFF)
-    }
-
     /// Encre de l'initiale posée sur une couleur de profil : blanc ou `ink` clair, celle qui contraste le mieux.
     public static func initialInk(on color: NSColor) -> NSColor {
         guard let c = color.usingColorSpace(.sRGB) else { return .white }

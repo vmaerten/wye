@@ -63,13 +63,6 @@ extension Browser {
     }
 }
 
-extension [Profile] {
-    /// The profile to preselect in the popup.
-    public var mostRecent: Profile? {
-        filter { $0.lastActive != nil }.max { $0.lastActive! < $1.lastActive! }
-    }
-}
-
 // Mirrors the part of Chrome's `Local State` the app reads.
 private struct LocalState: Decodable {
     struct ProfileSection: Decodable {
