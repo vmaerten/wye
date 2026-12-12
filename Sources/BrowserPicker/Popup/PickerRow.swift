@@ -1,58 +1,63 @@
 import AppKit
 import BrowserPickerCore
 
-/// One choice in the popup: avatar, name, subtitle and number key.
+/// One target in the popup: avatar, name, detail and the key that picks it.
 final class PickerRow: NSView {
     var onHover: (() -> Void)?
     var onPick: (() -> Void)?
 
     var isSelected = false {
         didSet {
-            layer?.backgroundColor = isSelected
-                ? NSColor.controlAccentColor.withAlphaComponent(0.3).cgColor : nil
+            name.textColor = isSelected ? Wye.Palette.onAccent : Wye.Palette.ink
+            detail.textColor = isSelected ? Wye.Palette.onAccent : Wye.Palette.inkMuted
+            key?.onAccent = isSelected
+            needsDisplay = true
         }
     }
 
+    private let name: NSTextField
+    private let detail: NSTextField
+    private let key: KeyCapView?
+
     init(target: Target, index: Int, home: URL) {
+        name = NSTextField(labelWithString: TargetStyle.name(target))
+        detail = NSTextField(labelWithString: TargetStyle.detail(target))
+        // Rows past 9 have no key.
+        key = index < 9 ? KeyCapView("\(index + 1)") : nil
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 8
+        layer?.cornerRadius = Wye.Radius.md
 
-        let avatarSize: CGFloat = 32
-        let avatar = NSImageView(image: Self.avatar(for: target, size: avatarSize, home: home))
+        let size = Wye.Picker.avatarSize
+        let avatar = NSImageView(image: TargetStyle.avatar(target, size: size, home: home))
         avatar.imageScaling = .scaleProportionallyUpOrDown
-        avatar.wantsLayer = true
-        if case .profile = target {
-            avatar.layer?.cornerRadius = avatarSize / 2
-            avatar.layer?.masksToBounds = true
-        }
         NSLayoutConstraint.activate([
-            avatar.widthAnchor.constraint(equalToConstant: avatarSize),
-            avatar.heightAnchor.constraint(equalToConstant: avatarSize),
+            avatar.widthAnchor.constraint(equalToConstant: size),
+            avatar.heightAnchor.constraint(equalToConstant: size),
         ])
 
-        let (title, subtitle) = Self.labels(for: target)
-        let name = NSTextField(labelWithString: title)
-        name.font = .systemFont(ofSize: 13, weight: .medium)
-        let detail = NSTextField(labelWithString: subtitle)
-        detail.font = .systemFont(ofSize: 11)
-        detail.textColor = .secondaryLabelColor
+        name.font = Wye.TypeStyle.headline
+        name.textColor = Wye.Palette.ink
+        name.lineBreakMode = .byTruncatingTail
+        detail.font = Wye.TypeStyle.secondary
+        detail.textColor = Wye.Palette.inkMuted
         detail.lineBreakMode = .byTruncatingTail
-        let labels = NSStackView(views: subtitle.isEmpty ? [name] : [name, detail])
+        for field in [name, detail] {
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        let labels = NSStackView(views: [name, detail])
         labels.orientation = .vertical
         labels.alignment = .leading
         labels.spacing = 1
 
-        let key = NSTextField(labelWithString: index < 9 ? "\(index + 1)" : "")
-        key.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
-        key.textColor = .tertiaryLabelColor
-
         let row = NSStackView()
-        row.spacing = 10
-        row.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 10)
+        row.spacing = Wye.Space.s2
+        row.edgeInsets = NSEdgeInsets(
+            top: Wye.Picker.rowVerticalPadding, left: Wye.Space.s2,
+            bottom: Wye.Picker.rowVerticalPadding, right: Wye.Space.s2)
         row.addView(avatar, in: .leading)
         row.addView(labels, in: .leading)
-        row.addView(key, in: .trailing)
+        if let key { row.addView(key, in: .trailing) }
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -69,53 +74,15 @@ final class PickerRow: NSView {
 
     required init?(coder: NSCoder) { fatalError("unused") }
 
+    override var wantsUpdateLayer: Bool { true }
+
+    // The user's accent colour, not Wye's: selection belongs to the system.
+    override func updateLayer() {
+        layer?.backgroundColor = isSelected ? NSColor.selectedContentBackgroundColor.cgColor : nil
+    }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseEntered(with event: NSEvent) { onHover?() }
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) { onPick?() }
-
-    private static func labels(for target: Target) -> (String, String) {
-        switch target {
-        case .profile(let browser, let profile):
-            // Chrome is the usual case: only other browsers are named.
-            let parts = [profile.email, browser.name == "Chrome" ? "" : browser.name].filter { !$0.isEmpty }
-            return (profile.name, parts.joined(separator: " · "))
-        case .browser(let browser):
-            return (browser.name, "")
-        }
-    }
-
-    private static func avatar(for target: Target, size: CGFloat, home: URL) -> NSImage {
-        switch target {
-        case .profile(let browser, let profile):
-            if let url = browser.pictureURL(of: profile, home: home), let picture = NSImage(contentsOf: url) {
-                return picture
-            }
-            return initialAvatar(profile, size: size)
-        case .browser(let browser):
-            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID) else {
-                return NSImage(systemSymbolName: "globe", accessibilityDescription: browser.name) ?? NSImage()
-            }
-            return NSWorkspace.shared.icon(forFile: appURL.path)
-        }
-    }
-
-    private static func initialAvatar(_ profile: Profile, size: CGFloat) -> NSImage {
-        let color = profile.color.map { argb in
-            NSColor(srgbRed: CGFloat((argb >> 16) & 0xff) / 255, green: CGFloat((argb >> 8) & 0xff) / 255,
-                    blue: CGFloat(argb & 0xff) / 255, alpha: 1)
-        } ?? .systemGray
-        return NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
-            color.setFill()
-            NSBezierPath(ovalIn: rect).fill()
-            let initial = String(profile.name.prefix(1)).uppercased() as NSString
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: size * 0.45, weight: .semibold),
-                .foregroundColor: NSColor.white,
-            ]
-            let text = initial.size(withAttributes: attributes)
-            initial.draw(at: NSPoint(x: rect.midX - text.width / 2, y: rect.midY - text.height / 2), withAttributes: attributes)
-            return true
-        }
-    }
 }
