@@ -43,6 +43,11 @@ public struct KeyCombo: Sendable, Hashable {
         self.modifiers = modifiers
         self.key = key
     }
+
+    /// `⌘`, `C`.
+    public var symbols: [String] {
+        modifiers.symbols + [key.uppercased()]
+    }
 }
 
 /// A letter that picks a target in the popup, from `@key <target> <letter>`.

@@ -18,13 +18,9 @@ struct Snapshot {
             home: home,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             isDefaultBrowser: handler.flatMap { Bundle(url: $0)?.bundleIdentifier } == Bundle.main.bundleIdentifier,
-            catalog: Catalog.load(home: home) { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil },
+            catalog: Catalog.loadInstalled(home: home),
             rules: RuleFile.load(home: home),
-            journalLines: journal.recentLines(limit: 200))
-    }
-
-    var deniedBrowsers: [Browser] {
-        catalog.entries.filter { $0.profiles == .denied }.map(\.browser)
+            journalLines: journal.recentLines(limit: 50))
     }
 
     var rulesPath: String {

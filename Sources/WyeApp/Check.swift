@@ -8,12 +8,11 @@ enum Check {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let rules: RuleFile
         if let path = arguments.first {
-            let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
-            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            guard let file = RuleFile.load(url: URL(fileURLWithPath: (path as NSString).expandingTildeInPath)) else {
                 print("\(path) : fichier illisible")
                 return 1
             }
-            rules = RuleFile.parse(text)
+            rules = file
             print(path)
         } else {
             rules = RuleFile.load(home: home)
@@ -23,20 +22,16 @@ enum Check {
             }
             print(source.path)
         }
-        let catalog = Catalog.load(home: home) { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        let catalog = Catalog.loadInstalled(home: home)
         let problems = rules.check(catalog: catalog)
         for problem in problems {
             print("  \(problem)")
         }
         if problems.isEmpty {
-            print("OK : \(count(rules.rules.count, "règle")), \(count(rules.shortcuts.targetKeys.count, "touche de cible", "touches de cible"))")
+            print("OK : \(plural(rules.rules.count, "règle")), \(plural(rules.shortcuts.targetKeys.count, "touche de cible", "touches de cible"))")
             return 0
         }
-        print(count(problems.count, "ligne en erreur", "lignes en erreur"))
+        print(plural(problems.count, "ligne en erreur", "lignes en erreur"))
         return 1
-    }
-
-    private static func count(_ number: Int, _ one: String, _ many: String? = nil) -> String {
-        "\(number) \(number <= 1 ? one : many ?? one + "s")"
     }
 }

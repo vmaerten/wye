@@ -62,7 +62,7 @@ struct Launcher {
     func openInFallbackBrowser(_ url: URL) {
         // A file goes to a browser too: as default browser, the app may also be
         // the HTML file handler, and handing the file back to macOS would loop.
-        guard url.scheme == "http" || url.scheme == "https" || url.isFileURL else {
+        guard url.isWebLink || url.isFileURL else {
             NSWorkspace.shared.open(url)
             return
         }

@@ -1,5 +1,12 @@
 import Foundation
 
+extension URL {
+    /// An http or https link: what the rules route.
+    public var isWebLink: Bool {
+        ["http", "https"].contains(scheme?.lowercased())
+    }
+}
+
 /// Rewrites a link before the rules see it, as enabled by the rules file's
 /// settings: unwrap redirect links, then strip trackers, then force HTTPS.
 public enum URLCleaner {
@@ -24,7 +31,7 @@ public enum URLCleaner {
             return nil
         }
         guard let value = components.queryItems?.first(where: { $0.name == parameter })?.value,
-              let inner = URL(string: value), ["http", "https"].contains(inner.scheme?.lowercased()) else { return nil }
+              let inner = URL(string: value), inner.isWebLink else { return nil }
         return inner
     }
 

@@ -54,13 +54,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func route(_ received: URL) {
-        guard received.scheme == "http" || received.scheme == "https" else {
+        guard received.isWebLink else {
             launcher.openInFallbackBrowser(received)
             return
         }
         // Read afresh for each link: editing the rules or a profile needs no reload.
         let rules = RuleFile.load(home: home)
-        let catalog = Catalog.load(home: home) { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        let catalog = Catalog.loadInstalled(home: home)
         let url = URLCleaner.clean(received, settings: rules.settings)
         if url != received {
             journal.record("cleaned into \(url.absoluteString)")

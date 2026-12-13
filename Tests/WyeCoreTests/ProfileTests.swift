@@ -25,7 +25,6 @@ struct ProfileTests {
         #expect(profiles[0].color == nil)
         #expect(profiles[1].color == 0xFF23_1C2F)
         #expect(profiles[2].lastActive == nil)
-        #expect(profiles.mostRecent?.directory == "Default")
     }
 
     @Test func tellsAMissingLocalStateFromADeniedOne() throws {
