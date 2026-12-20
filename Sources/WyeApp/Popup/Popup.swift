@@ -40,19 +40,8 @@ final class Popup {
         self.home = home
     }
 
-    func ask(_ url: URL, unknownRule: Rule?, rules: RuleFile, catalog: Catalog) {
+    func ask(_ url: URL, choices: Choices, unknownRule: Rule?, shortcuts: Shortcuts, catalog: Catalog) {
         if request == nil {
-            let choices = rules.choices(catalog: catalog)
-            let shortcuts = rules.shortcuts
-            // A single choice needs no question.
-            guard choices.targets.count > 1 else {
-                if let only = choices.targets.first {
-                    launcher.open(url, in: only)
-                } else {
-                    launcher.openInFallbackBrowser(url)
-                }
-                return
-            }
             request = Request(
                 urls: [], unknownRule: unknownRule, choices: choices, shortcuts: shortcuts,
                 letters: shortcuts.letters(for: choices.targets, catalog: catalog))

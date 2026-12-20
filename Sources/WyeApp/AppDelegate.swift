@@ -54,35 +54,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func route(_ received: URL) {
-        guard received.isWebLink else {
-            launcher.openInFallbackBrowser(received)
-            return
-        }
         // Read afresh for each link: editing the rules or a profile needs no reload.
         let rules = RuleFile.load(home: home)
         let catalog = Catalog.loadInstalled(home: home)
-        let url = URLCleaner.clean(received, settings: rules.settings)
-        if url != received {
-            journal.record("cleaned into \(url.absoluteString)")
+        let route = rules.route(received, held: Modifiers(NSEvent.modifierFlags), catalog: catalog)
+        if route.url != received {
+            journal.record("cleaned into \(route.url.absoluteString)")
+        }
+        switch route.reason {
+        case .rule(let rule): journal.record("rule line \(rule.line) \(rule.pattern) -> \(rule.target)")
+        case .unknownTarget(let rule): journal.record("rule line \(rule.line) \(rule.pattern) -> unknown target \(rule.target)")
+        case .noRule: journal.record("no rule")
+        case .forced: journal.record("modifier held: popup forced")
+        case .notWeb: break
         }
 
-        if rules.shortcuts.forcesPopup(Modifiers(NSEvent.modifierFlags)) {
-            journal.record("modifier held: popup forced")
-            popup.ask(url, unknownRule: nil, rules: rules, catalog: catalog)
-            return
-        }
-
-        switch rules.decide(url, catalog: catalog) {
-        case .open(let target, let rule):
-            journal.record("rule line \(rule.line) \(rule.pattern) -> \(target)")
-            launcher.open(url, in: target)
-        case .ask(let unknownTarget):
-            if let rule = unknownTarget {
-                journal.record("rule line \(rule.line) \(rule.pattern) -> unknown target \(rule.target)")
-            } else {
-                journal.record("no rule")
-            }
-            popup.ask(url, unknownRule: unknownTarget, rules: rules, catalog: catalog)
+        switch route.action {
+        case .open(let target):
+            launcher.open(route.url, in: target)
+        case .ask(let choices):
+            popup.ask(route.url, choices: choices, unknownRule: route.rule, shortcuts: rules.shortcuts, catalog: catalog)
+        case .fallback:
+            launcher.openInFallbackBrowser(route.url)
         }
     }
 }
