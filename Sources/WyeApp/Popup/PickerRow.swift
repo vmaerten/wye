@@ -52,8 +52,8 @@ final class PickerRow: NSView {
         let row = NSStackView()
         row.spacing = Wye.Space.s2
         row.edgeInsets = NSEdgeInsets(
-            top: Wye.Picker.rowVerticalPadding, left: Wye.Space.s2,
-            bottom: Wye.Picker.rowVerticalPadding, right: Wye.Space.s2)
+            top: Wye.Row.verticalPadding, left: Wye.Space.s2,
+            bottom: Wye.Row.verticalPadding, right: Wye.Space.s2)
         row.addView(avatar, in: .leading)
         row.addView(labels, in: .leading)
         if let key = self.key { row.addView(key, in: .trailing) }

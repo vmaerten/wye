@@ -138,7 +138,7 @@ final class Popup {
         for (flag, label) in footerLabels {
             let held = modifiers.isSuperset(of: flag)
             label.textColor = held ? Wye.Palette.ink : Wye.Palette.inkMuted
-            label.font = held ? .systemFont(ofSize: 11, weight: .semibold) : Wye.TypeStyle.secondary
+            label.font = held ? Wye.TypeStyle.secondaryStrong : Wye.TypeStyle.secondary
         }
     }
 
@@ -286,7 +286,7 @@ final class Popup {
             let truncating = NSMutableParagraphStyle()
             truncating.lineBreakMode = .byTruncatingTail
             let value = NSMutableAttributedString(string: String(text[..<hostEnd]), attributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold),
+                .font: Wye.TypeStyle.urlStrong,
                 .foregroundColor: Wye.Palette.ink,
             ])
             value.append(NSAttributedString(string: String(text[hostEnd...]), attributes: [

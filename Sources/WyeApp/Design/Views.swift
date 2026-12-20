@@ -30,8 +30,8 @@ final class KeyCapView: NSView {
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Wye.Space.s1),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Wye.Space.s1),
-            heightAnchor.constraint(equalToConstant: 18),
-            widthAnchor.constraint(greaterThanOrEqualToConstant: 18),
+            heightAnchor.constraint(equalToConstant: Wye.KeyCap.size),
+            widthAnchor.constraint(greaterThanOrEqualToConstant: Wye.KeyCap.size),
         ])
     }
 
@@ -73,27 +73,28 @@ final class BannerView: NSView {
         layer?.cornerRadius = Wye.Radius.md
 
         let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
-        icon.symbolConfiguration = .init(pointSize: 12, weight: .regular)
+        icon.symbolConfiguration = .init(pointSize: Wye.TypeStyle.body.pointSize, weight: .regular)
         icon.contentTintColor = Wye.Palette.warn
 
         let message = NSMutableAttributedString()
         for (index, run) in text.enumerated() {
             let code = index % 2 == 1
             message.append(NSAttributedString(string: run, attributes: [
-                .font: code ? NSFont.monospacedSystemFont(ofSize: 11, weight: .regular) : NSFont.systemFont(ofSize: 12),
+                .font: code ? Wye.TypeStyle.url : Wye.TypeStyle.body,
                 .foregroundColor: Wye.Palette.warn,
             ]))
         }
         let label = NSTextField(wrappingLabelWithString: "")
         label.attributedStringValue = message
-        label.preferredMaxLayoutWidth = Wye.Picker.width - 2 * Wye.Space.s2 - 2 * Wye.Space.s3 - 20
+        label.preferredMaxLayoutWidth = Wye.Picker.width - 2 * Wye.Space.s2 - 2 * Wye.Space.s3
+            - icon.intrinsicContentSize.width - Wye.Space.s2
 
         var lines: [NSView] = [label]
         if let action {
             let button = NSButton(title: "", target: self, action: #selector(runAction))
             button.isBordered = false
             button.attributedTitle = NSAttributedString(string: action.title, attributes: [
-                .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
+                .font: Wye.TypeStyle.headline,
                 .foregroundColor: Wye.Palette.warn,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
             ])

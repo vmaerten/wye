@@ -36,7 +36,7 @@ struct WindowView: View {
 
     private var header: some View {
         HStack(spacing: Wye.Space.s3) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40)
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: Wye.Window.iconSize, height: Wye.Window.iconSize)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Wye").font(.wye(Wye.TypeStyle.title))
                 Text("Version \(snapshot.version)").font(.wye(Wye.TypeStyle.secondary)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
@@ -134,7 +134,7 @@ private struct StatusRow: View {
     var body: some View {
         HStack(spacing: Wye.Space.s3) {
             // The symbol changes shape with the state: colour never carries it alone.
-            Image(systemName: symbol).foregroundStyle(color).frame(width: 16)
+            Image(systemName: symbol).foregroundStyle(color).frame(width: Wye.Window.symbolWidth)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.label)
                 Text(item.detail).font(.wye(Wye.TypeStyle.secondary))
@@ -210,7 +210,7 @@ private struct Tester: View {
     private func step(_ title: String, @ViewBuilder value: () -> some View) -> some View {
         GridRow {
             Text(title).font(.wye(Wye.TypeStyle.section)).foregroundStyle(Color(wye: Wye.Palette.inkMuted))
-                .frame(minWidth: 84, alignment: .leading)
+                .frame(minWidth: Wye.Window.labelWidth, alignment: .leading)
             value().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
         }
     }
@@ -265,7 +265,7 @@ private struct RulesSection: View {
                                     broken: snapshot.catalog.resolve(rule.target) == nil)
                         case .problem(let problem):
                             Text(problem.description).font(.wye(Wye.TypeStyle.url)).foregroundStyle(Color(wye: Wye.Palette.danger))
-                                .padding(.vertical, 6).padding(.horizontal, Wye.Space.s3)
+                                .padding(.vertical, Wye.Row.verticalPadding).padding(.horizontal, Wye.Space.s3)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Color(wye: Wye.Palette.dangerSoft))
                         }
@@ -294,9 +294,9 @@ private struct RuleRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Wye.Space.s3) {
-                Text("\(rule.line)").font(.system(size: 11, design: .monospaced))
+                Text("\(rule.line)").font(.wye(Wye.TypeStyle.meta))
                     .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
-                    .frame(width: 28, alignment: .trailing)
+                    .frame(width: Wye.Window.lineNumberWidth, alignment: .trailing)
                 Text(rule.pattern).lineLimit(1).truncationMode(.tail)
                     .foregroundStyle(matched ? Color(wye: Wye.Palette.signal) : Color(wye: Wye.Palette.ink))
                 Spacer()
@@ -309,10 +309,10 @@ private struct RuleRow: View {
                 Text("cible \(rule.target) introuvable : le popup s'ouvrira")
                     .font(.wye(Wye.TypeStyle.secondary))
                     .foregroundStyle(Color(wye: Wye.Palette.danger))
-                    .padding(.leading, 28 + Wye.Space.s3)
+                    .padding(.leading, Wye.Window.lineNumberWidth + Wye.Space.s3)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Wye.Row.verticalPadding)
         .padding(.horizontal, Wye.Space.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(background)
@@ -336,8 +336,8 @@ private struct ProfileList: View {
         let shown = snapshot.rules.choices(catalog: snapshot.catalog).targets
         Separated(snapshot.catalog.choices.targets) { target in
             HStack(spacing: Wye.Space.s2) {
-                Image(nsImage: TargetStyle.avatar(target, size: 20, home: snapshot.home))
-                    .resizable().frame(width: 20, height: 20)
+                Image(nsImage: TargetStyle.avatar(target, size: Wye.Window.avatarSize, home: snapshot.home))
+                    .resizable().frame(width: Wye.Window.avatarSize, height: Wye.Window.avatarSize)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(TargetStyle.name(target)).font(.wye(Wye.TypeStyle.headline))
                     Text(TargetStyle.detail(target)).font(.wye(Wye.TypeStyle.secondary))
@@ -349,7 +349,7 @@ private struct ProfileList: View {
                         .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, Wye.Row.verticalPadding)
             .padding(.horizontal, Wye.Space.s3)
         }
     }
@@ -436,16 +436,16 @@ private struct LogRow: View {
     var body: some View {
         let (time, message) = Self.split(line)
         HStack(alignment: .firstTextBaseline, spacing: Wye.Space.s3) {
-            Text(time).font(.system(size: 11, design: .monospaced))
+            Text(time).font(.wye(Wye.TypeStyle.meta))
                 .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
-                .frame(width: 64, alignment: .leading)
+                .frame(width: Wye.Window.timeWidth, alignment: .leading)
             Text(message).font(.wye(Wye.TypeStyle.url))
                 .foregroundStyle(color(message))
                 .lineLimit(1).truncationMode(.tail)
                 .textSelection(.enabled)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, Wye.Row.verticalPadding)
         .padding(.horizontal, Wye.Space.s3)
     }
 
@@ -542,7 +542,7 @@ private struct KeyCap: View {
             .font(.wye(Wye.TypeStyle.key))
             .foregroundStyle(Color(wye: Wye.Palette.inkMuted))
             .padding(.horizontal, Wye.Space.s1)
-            .frame(minWidth: 18, minHeight: 18)
+            .frame(minWidth: Wye.KeyCap.size, minHeight: Wye.KeyCap.size)
             .overlay(RoundedRectangle(cornerRadius: Wye.Radius.sm).strokeBorder(Color(wye: Wye.Palette.lineStrong)))
     }
 }

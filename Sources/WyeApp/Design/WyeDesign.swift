@@ -89,19 +89,51 @@ public enum Wye {
         nonisolated(unsafe) public static let body = NSFont.systemFont(ofSize: 13, weight: .regular)
         /// Adresse d'un profil, horodatage, aide en pied de popup. En `ink-muted`. (11/14px)
         nonisolated(unsafe) public static let secondary = NSFont.systemFont(ofSize: 11, weight: .regular)
+        /// Aide en pied de popup dont le modificateur est tenu, en `ink`. (11/14px)
+        nonisolated(unsafe) public static let secondaryStrong = NSFont.systemFont(ofSize: 11, weight: .semibold)
         /// Intitulé de groupe dans l'app (au-dessus d'une liste), en `ink-muted`. (11/14px)
         nonisolated(unsafe) public static let section = NSFont.systemFont(ofSize: 11, weight: .semibold)
         /// URL en tête du popup, globs et cibles des règles, lignes du journal. (12/16px)
         nonisolated(unsafe) public static let url = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        /// Hôte de l'URL en tête du popup, en `ink`. (12/16px)
+        nonisolated(unsafe) public static let urlStrong = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
+        /// Numéro de ligne d'une règle, heure du journal. En `ink-muted`. (11/14px)
+        nonisolated(unsafe) public static let meta = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         /// Chiffre ou symbole dans une KeyCap. (11/14px)
         nonisolated(unsafe) public static let key = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
     }
 
-    // MARK: Popup
+    // MARK: Tailles (propres à l'app, hors tokens.json)
+
+    /// Une ligne de liste, dans le popup comme dans la fenêtre.
+    public enum Row {
+        public static let verticalPadding: CGFloat = 6
+    }
+
+    public enum KeyCap {
+        /// Hauteur, et largeur minimale.
+        public static let size: CGFloat = 18
+    }
+
     public enum Picker {
         public static let width: CGFloat = 340
         public static let avatarSize: CGFloat = 28
-        public static let rowVerticalPadding: CGFloat = 6
+    }
+
+    public enum Window {
+        public static let size = NSSize(width: 680, height: 780)
+        /// Icône de l'app à côté du titre.
+        public static let iconSize: CGFloat = 40
+        /// Avatar d'une cible dans « Profils détectés ».
+        public static let avatarSize: CGFloat = 20
+        /// Symbole d'une ligne d'état.
+        public static let symbolWidth: CGFloat = 16
+        /// Colonne des intitulés du testeur d'URL.
+        public static let labelWidth: CGFloat = 84
+        /// Colonne des numéros de ligne des règles.
+        public static let lineNumberWidth: CGFloat = 28
+        /// Colonne de l'heure du journal.
+        public static let timeWidth: CGFloat = 64
     }
 
     // MARK: Aides
