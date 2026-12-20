@@ -20,7 +20,7 @@ struct WindowView: View {
             VStack(alignment: .leading, spacing: Wye.Space.s6) {
                 header
                 InsetGroup(title: "État") { StatusList(snapshot: snapshot) }
-                InsetGroup(title: "Tester une URL") { Tester(snapshot: snapshot, model: model, explanation: explanation) }
+                InsetGroup(title: "Tester une URL") { Tester(snapshot: snapshot, model: model, route: route) }
                 RulesSection(snapshot: snapshot, matchedLine: matchedLine)
                 InsetGroup(title: "Profils détectés") { ProfileList(snapshot: snapshot) }
                 InsetGroup(title: "Raccourcis") { ShortcutList(shortcuts: snapshot.rules.shortcuts, catalog: snapshot.catalog) }
@@ -44,14 +44,15 @@ struct WindowView: View {
         }
     }
 
-    private var explanation: Explanation? {
+    /// Without the modifiers: nobody holds one while typing.
+    private var route: Route? {
         let text = model.testURL.trimmingCharacters(in: .whitespaces)
         guard let url = URL(string: text), url.isWebLink, url.host != nil else { return nil }
-        return snapshot.rules.explain(url, catalog: snapshot.catalog)
+        return snapshot.rules.route(url, catalog: snapshot.catalog)
     }
 
     private var matchedLine: Int? {
-        explanation?.decision.rule?.line
+        route?.rule?.line
     }
 }
 
@@ -179,25 +180,25 @@ private struct StatusRow: View {
 private struct Tester: View {
     let snapshot: Snapshot
     @ObservedObject var model: WindowView.Model
-    let explanation: Explanation?
+    let route: Route?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Wye.Space.s2) {
             TextField("https://…", text: $model.testURL)
                 .textFieldStyle(.roundedBorder)
                 .font(.wye(Wye.TypeStyle.url))
-            if let explanation {
+            if let route {
                 // In processing order: rewrite, rule, target.
                 Grid(alignment: .leading, horizontalSpacing: Wye.Space.s2, verticalSpacing: 2) {
                     step("Réécrite") {
-                        if explanation.cleaned.absoluteString == model.testURL.trimmingCharacters(in: .whitespaces) {
+                        if route.url.absoluteString == model.testURL.trimmingCharacters(in: .whitespaces) {
                             Text("inchangée").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
                         } else {
-                            Text(explanation.cleaned.absoluteString).font(.wye(Wye.TypeStyle.url))
+                            Text(route.url.absoluteString).font(.wye(Wye.TypeStyle.url))
                         }
                     }
-                    step("Règle") { rule(explanation.decision) }
-                    step("Ouvre") { target(explanation.decision) }
+                    step("Règle") { rule(route.rule) }
+                    step("Ouvre") { action(route) }
                 }
             } else {
                 Text("Saisir une URL http ou https").foregroundStyle(Color(wye: Wye.Palette.inkFaint))
@@ -214,23 +215,26 @@ private struct Tester: View {
         }
     }
 
-    @ViewBuilder private func rule(_ decision: Decision) -> some View {
-        if let rule = decision.rule {
+    @ViewBuilder private func rule(_ rule: Rule?) -> some View {
+        if let rule {
             Text("ligne \(rule.line) · \(rule.pattern)").font(.wye(Wye.TypeStyle.url))
         } else {
             Text("aucune").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
         }
     }
 
-    @ViewBuilder private func target(_ decision: Decision) -> some View {
-        switch decision {
-        case .open(let target, _):
-            Text(TargetStyle.label(target)).foregroundStyle(Color(wye: Wye.Palette.signal))
-        case .ask(let rule?):
-            Text("le popup (cible \(rule.target) introuvable)").foregroundStyle(Color(wye: Wye.Palette.warn))
-        case .ask(nil):
-            Text("le popup").foregroundStyle(Color(wye: Wye.Palette.inkMuted))
+    private func action(_ route: Route) -> some View {
+        var unknown = ""
+        if case .unknownTarget(let rule) = route.reason {
+            unknown = " (cible \(rule.target) introuvable)"
         }
+        let (text, color): (String, NSColor) = switch (route.action, route.reason) {
+        case (.open(let target), .rule): (TargetStyle.label(target), Wye.Palette.signal)
+        case (.open(let target), _): ("\(TargetStyle.label(target)), seul choix du popup\(unknown)", Wye.Palette.inkMuted)
+        case (.ask, _): ("le popup\(unknown)", Wye.Palette.inkMuted)
+        case (.fallback, _): ("Chrome ou Safari (repli), aucune cible à proposer", Wye.Palette.warn)
+        }
+        return Text(text).foregroundStyle(Color(wye: unknown.isEmpty ? color : Wye.Palette.warn))
     }
 }
 

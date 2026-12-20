@@ -143,30 +143,6 @@ public struct RuleFile: Sendable, Equatable {
     }
 }
 
-/// What to do with a link once the rules have been applied.
-public enum Decision: Sendable, Equatable {
-    case open(Target, rule: Rule)
-    case ask(unknownTarget: Rule?)
-
-    /// The rule that matched, if any.
-    public var rule: Rule? {
-        switch self {
-        case .open(_, let rule): rule
-        case .ask(let rule): rule
-        }
-    }
-}
-
-extension RuleFile {
-    /// A rule whose target does not exist opens the popup; the next rule is
-    /// not tried, so that a typo never sends a link to the wrong profile.
-    public func decide(_ url: URL, catalog: Catalog) -> Decision {
-        guard let rule = firstMatch(for: url) else { return .ask(unknownTarget: nil) }
-        guard let target = catalog.resolve(rule.target) else { return .ask(unknownTarget: rule) }
-        return .open(target, rule: rule)
-    }
-}
-
 extension RuleFile {
     /// Everything that keeps a line from working: the reading problems, then
     /// targets the catalog does not know, by line.

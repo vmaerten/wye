@@ -24,12 +24,13 @@ struct RulesTests {
         ])
     }
 
-    func decide(_ rules: String, _ url: String) -> Decision {
-        RuleFile.parse(rules).decide(URL(string: url)!, catalog: catalog)
+    func route(_ rules: String, _ url: String, held: Modifiers = []) -> Route {
+        RuleFile.parse(rules).route(URL(string: url)!, held: held, catalog: catalog)
     }
 
     func opened(_ rules: String, _ url: String) -> String? {
-        guard case .open(let target, _) = decide(rules, url) else { return nil }
+        let route = route(rules, url)
+        guard case .rule = route.reason, case .open(let target) = route.action else { return nil }
         switch target {
         case .profile(let browser, let profile): return "\(browser.name):\(profile.directory)"
         case .browser(let browser): return browser.name
@@ -57,8 +58,23 @@ struct RulesTests {
             github.com/touraine/*  Touraine
             github.com/*           Perso
             """
-        #expect(decide(rules, "https://github.com/touraine/x") == .ask(unknownTarget: Rule(line: 1, pattern: "github.com/touraine/*", target: "Touraine")))
-        #expect(decide(rules, "https://example.com") == .ask(unknownTarget: nil))
+        #expect(route(rules, "https://github.com/touraine/x").reason == .unknownTarget(Rule(line: 1, pattern: "github.com/touraine/*", target: "Touraine")))
+        #expect(route(rules, "https://example.com").reason == .noRule)
+    }
+
+    @Test func routeAsksUnlessTheChoiceIsMade() {
+        let rules = """
+            @hide Chrome
+            @hide Brave
+            """
+        // A held modifier wins over a matching rule.
+        let forced = route("github.com/*  Pro", "https://github.com/x", held: [.shift])
+        #expect(forced.reason == .forced)
+        guard case .ask = forced.action else { Issue.record("expected the popup"); return }
+        // Safari is the only choice left: it opens without a question.
+        #expect(route(rules, "https://example.com").action == .open(.browser(safari)))
+        #expect(route(rules + "\n@hide Safari", "https://example.com").action == .fallback)
+        #expect(route("", "mailto:a@b.c").reason == .notWeb)
     }
 
     @Test func skipsCommentsAndBlankLinesAndReadsSettings() {
