@@ -8,7 +8,7 @@ Source : le design system Wye (claude.ai). Ce dossier en est l'export pour le co
 | --- | --- |
 | `README.md` | Ce document : brand book + spécification de chaque élément d'interface |
 | `tokens.json` | Source de vérité des couleurs, typo, espacements, rayons |
-| `../Sources/WyeApp/Design/WyeDesign.swift` | Les tokens en Swift (`Wye.Palette`, `Wye.Space`, `Wye.Radius`, `Wye.TypeStyle`) + aides couleur de profil |
+| `../Sources/WyeApp/Design/WyeDesign.swift` | Les tokens en Swift (`Wye.Palette`, `Wye.Space`, `Wye.Radius`, `Wye.TypeStyle`), les tailles propres à l'app (`Wye.Row`, `Wye.KeyCap`, `Wye.Picker`, `Wye.Window`) + aide couleur de profil |
 | `AppIcon.icns` | Icône d'app, à copier dans `Contents/Resources/` et référencer par `CFBundleIconFile` |
 | `assets/` | Marque et icône en SVG, icône 1024 px |
 | `reference/*.png` | Rendus de référence (clair/sombre) du popup et des éléments de la fenêtre |
@@ -19,7 +19,7 @@ Source : le design system Wye (claude.ai). Ce dossier en est l'export pour le co
 - Popup : `NSPanel` `[.nonactivatingPanel, .borderless]`, `canBecomeKey = true`, contenu dans un `NSVisualEffectView` (`.popover`, `.behindWindow`), coins `Wye.Radius.lg`, largeur `Wye.Picker.width`.
 - Fenêtre de l'app : SwiftUI `Form` `.formStyle(.grouped)` ; chaque `Group` du design system = une `Section`.
 - Symboles : SF Symbols (voir Iconographie), jamais les SVG du composant `Icon` (web uniquement).
-- Profils : `Wye.profileColor(signedARGB:)` pour `profile_highlight_color`, `Wye.initialInk(on:)` pour l'initiale.
+- Profils : `Wye.initialInk(on:)` pour l'initiale posée sur `profile_highlight_color`.
 - Nom : `CFBundleName` = `CFBundleDisplayName` = `Wye` ; bundle id, dossier de config, log et cask inchangés.
 
 Wye est l'app macOS déclarée navigateur par défaut qui ouvre chaque lien dans le bon navigateur et le bon profil. Une règle de `rules.conf` décide ; sans règle, un popup demande. Elle doit se faire oublier : on la voit une seconde, au clavier, puis le lien est ouvert.
@@ -63,7 +63,8 @@ L'app est native et sobre : elle emprunte tout à macOS et ne garde pour elle qu
 - La police système, SF Pro, sans fichier embarqué (licence Apple) : `--font-sans`, `--font-display` pour le titre, `--font-mono` (SF Mono) pour tout ce qui vient du fichier ou du web.
 - Site web seulement : les titres `h1` et `h2` en Newsreader 500, embarquée par Fontsource. Le texte, le code et le logotype restent en police système ; l'app n'utilise jamais cette police.
 - Échelle macOS : `title` (22/28, une fois par fenêtre), `headline` (13/16 gras : nom d'une cible), `body` (13/16), `secondary` (11/14 en `ink-muted`), `section` (11/14 gras, intitulé de groupe).
-- `url` (mono 12/16) pour les URLs, globs, cibles de règle et lignes de journal ; `key` (mono 11/14) dans les KeyCaps.
+- `url` (mono 12/16) pour les URLs, globs, cibles de règle et lignes de journal ; `key` (mono 11/14) dans les KeyCaps ; `meta` (mono 11/14) pour les numéros de ligne et les heures du journal.
+- Variantes grasses : `url-strong` pour l'hôte en tête du popup, `secondary-strong` pour l'aide du pied dont le modificateur est tenu.
 - Dans l'en-tête du popup, l'hôte en gras `ink`, le chemin en `ink-muted` : l'œil lit d'abord où l'on va.
 
 ### Espacement, formes, matériaux
